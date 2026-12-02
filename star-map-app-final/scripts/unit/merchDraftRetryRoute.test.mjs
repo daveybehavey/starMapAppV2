@@ -59,17 +59,26 @@ async function seed(overrides = {}) {
   return { sessionId, record };
 }
 
-function provider(sessionId, { status = "draft", costs = "calculating" } = {}) {
+function provider(sessionId, { status = "draft", costs = "calculating", printAssetId = "synthetic-asset" } = {}) {
   const calls = [];
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://starmapco.com").replace(/\/+$/, "");
+  const fileUrl = `${siteUrl}/api/print/assets?id=${encodeURIComponent(printAssetId)}`;
+  const recipient = { name: "Synthetic Buyer", address1: "1 Test Street", city: "Victoria",
+    country_code: "CA", state_code: "BC", zip: "V0V0V0" };
+  const orderItems = [{
+    source: "catalog", catalog_variant_id: 123, quantity: 1,
+    placements: [{ layers: [{ type: "file", url: fileUrl }] }],
+  }];
   globalThis.fetch = async (url, options = {}) => {
     const method = options.method || "GET";
     calls.push({ url: String(url), method });
     assert.match(String(url), /^https:\/\/api\.printful\.com\/v2\/orders/);
     assert.ok(!String(url).endsWith("/confirmation"), "these reconciliation tests must never confirm");
+    if (String(url).endsWith("/order-items")) {
+      return new Response(JSON.stringify({ data: orderItems }), { status: 200 });
+    }
     return new Response(JSON.stringify({ data: {
-      id: 321, external_id: sessionId, status,
-      recipient: { name: "Synthetic Buyer", address1: "1 Test Street", city: "Victoria",
-        country_code: "CA", state_code: "BC", zip: "V0V0V0" },
+      id: 321, external_id: sessionId, status, recipient,
       costs: { calculation_status: costs, currency: "USD", total: costs === "done" ? "8.00" : null },
     } }), { status: 200 });
   };
@@ -122,9 +131,11 @@ test("route: manual confirmation readback binds retained draft once without anot
   assert.equal(stored.printfulOrderId, 321);
   assert.equal((await getPrintOrderAuthorityState(sessionId)).lifecycle, "bound");
   assert.ok(calls.every(call => call.method === "GET"));
+  assert.equal(calls.length, 2, "confirmed readback must GET order and order-items");
+  assert.ok(calls.some(call => call.url.endsWith("/order-items")));
   const second = await retry(sessionId);
   assert.equal(second.status, 200);
-  assert.equal(calls.length, 1, "already-bound retry must not revisit provider");
+  assert.equal(calls.length, 2, "already-bound retry must not revisit provider");
 });
 
 test("route: unpaid known draft cannot be reconciled or dispatched", async () => {

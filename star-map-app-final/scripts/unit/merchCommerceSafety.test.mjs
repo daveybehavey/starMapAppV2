@@ -35,12 +35,14 @@ test('shipping blocks missing region and unknown, malformed, wrong-currency or n
   assert.equal(result.shippingOptions[0].shipping_rate_data.fixed_amount.amount,700);
   assert.equal(result.shippingChargeCents,500);
 }));
-function provider({state='draft',costState='done',total='8.00',confirmState='pending',timeout=false}={}) {
+const matchingItems=[{source:'catalog',catalog_variant_id:input.catalogVariantId,quantity:1,placements:[{layers:[{type:'file',url:input.fileUrl}]}]}];
+function provider({state='draft',costState='done',total='8.00',confirmState='pending',timeout=false,recipient=input.recipient,items=matchingItems}={}) {
   const calls=[]; let current=state;
   globalThis.fetch=async(url,options={})=>{
     calls.push([String(url),options.method||'GET']);
-    if(String(url).endsWith('/confirmation')) {current=confirmState;if(timeout) throw Error('accepted then timeout');return json({data:{id:321,external_id:input.externalId,recipient:input.recipient,status:current}});}
-    return json({data:{id:321,external_id:input.externalId,recipient:input.recipient,status:current,costs:{calculation_status:costState,currency:'USD',total}}});
+    if(String(url).endsWith('/order-items')) return json({data:items});
+    if(String(url).endsWith('/confirmation')) {current=confirmState;if(timeout) throw Error('accepted then timeout');return json({data:{id:321,external_id:input.externalId,recipient,status:current}});}
+    return json({data:{id:321,external_id:input.externalId,recipient,status:current,costs:{calculation_status:costState,currency:'USD',total}}});
   };return calls;
 }
 test('v2 draft with pending costs is held, not sent or confirmed',()=>fixture(async()=>{
@@ -51,14 +53,16 @@ test('v2 manual review never confirms or reports production',()=>fixture(async()
  const calls=provider();const result=await submitPrintfulV2CatalogOrder(input);assert.equal(result.ok,false);assert.equal(result.error,'printful_v2_manual_review_required');assert.equal(calls.length,2);
 },{autoConfirm:'false'}));
 test('v2 actual provider margin failure blocks confirmation',()=>fixture(async()=>{
- const calls=provider({total:'29.00'});assert.equal((await submitPrintfulV2CatalogOrder(input)).ok,false);assert.equal(calls.length,2);
+ const calls=provider({total:'29.00'});assert.equal((await submitPrintfulV2CatalogOrder(input)).ok,false);
+ assert.equal(calls.filter(c=>c[0].endsWith('/confirmation')).length,0);assert.ok(calls.some(c=>c[0].endsWith('/order-items')));
 }));
 test('v2 confirms once, verifies status and reconciles timeout-after-accept',()=>fixture(async()=>{
  for(const timeout of [false,true]) {const calls=provider({timeout});const result=await submitPrintfulV2CatalogOrder(input);assert.equal(result.ok,true);assert.equal(result.providerState,'pending');assert.equal(calls.filter(c=>c[0].endsWith('/confirmation')).length,1);}
 }));
 test('v2 an HTTP 200 that remains draft is not confirmed; existing production never reconfirms',()=>fixture(async()=>{
  provider({confirmState:'draft'});assert.equal((await submitPrintfulV2CatalogOrder(input)).ok,false);
- const calls=provider({state:'inprocess'});assert.equal((await submitPrintfulV2CatalogOrder(input)).ok,true);assert.equal(calls.length,2);
+ const calls=provider({state:'inprocess'});assert.equal((await submitPrintfulV2CatalogOrder(input)).ok,true);
+ assert.equal(calls.filter(c=>c[1]==='POST').length,1);assert.ok(calls.some(c=>c[0].endsWith('/order-items')));
 }));
 
 test('retained draft reconciliation is read-only even when costs are now ready',()=>fixture(async()=>{
@@ -67,7 +71,36 @@ test('retained draft reconciliation is read-only even when costs are now ready',
 }));
 test('manual confirmation readback reuses retained identity without any POST',()=>fixture(async()=>{
  const calls=provider({state:'pending'});const result=await submitPrintfulV2CatalogOrder({...input,existingDraftOrderId:321});
- assert.equal(result.ok,true);assert.equal(result.orderId,321);assert.deepEqual(calls.map(c=>c[1]),['GET']);
+ assert.equal(result.ok,true);assert.equal(result.orderId,321);assert.deepEqual(calls.map(c=>c[1]),['GET','GET']);
+ assert.ok(calls.some(c=>c[0].endsWith('/order-items')));
+}));
+
+test('confirmed GET readback rejects variant/artwork mismatch',()=>fixture(async()=>{
+ const wrongVariant=[{source:'catalog',catalog_variant_id:999,quantity:1,placements:[{layers:[{type:'file',url:input.fileUrl}]}]}];
+ const wrongArt=[{source:'catalog',catalog_variant_id:input.catalogVariantId,quantity:1,placements:[{layers:[{type:'file',url:'https://example.test/other.png'}]}]}];
+ for(const items of [wrongVariant,wrongArt,[]]) {
+  provider({state:'pending',items});
+  const result=await submitPrintfulV2CatalogOrder({...input,existingDraftOrderId:321});
+  assert.equal(result.ok,false);assert.equal(result.error,'printful_v2_items_mismatch');
+ }
+}));
+test('confirmed GET readback rejects recipient mismatch',()=>fixture(async()=>{
+ provider({state:'pending',recipient:{...input.recipient,address1:'Elsewhere'}});
+ const result=await submitPrintfulV2CatalogOrder({...input,existingDraftOrderId:321});
+ assert.equal(result.ok,false);assert.equal(result.error,'printful_v2_recipient_mismatch');
+}));
+test('confirmed GET readback rejects actual-cost margin failure',()=>fixture(async()=>{
+ provider({state:'pending',total:'29.00'});
+ const result=await submitPrintfulV2CatalogOrder({...input,existingDraftOrderId:321});
+ assert.equal(result.ok,false);assert.equal(result.error,'merch_margin_below_minimum');
+}));
+test('confirmed GET readback accepts matching items, recipient and costs',()=>fixture(async()=>{
+ for(const state of ['pending','inprocess','partial','fulfilled']) {
+  const calls=provider({state});
+  const result=await submitPrintfulV2CatalogOrder({...input,existingDraftOrderId:321});
+  assert.equal(result.ok,true);assert.equal(result.providerState,state);assert.equal(result.orderId,321);
+  assert.ok(calls.every(c=>c[1]==='GET'));assert.ok(calls.some(c=>c[0].endsWith('/order-items')));
+ }
 }));
 
 test('quote expiry stays stable across retries in a minute and is bounded to 31–32 minutes',()=>{

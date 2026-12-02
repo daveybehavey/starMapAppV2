@@ -265,6 +265,98 @@ async function createPrintfulV2CatalogOrder(
   }
 }
 
+type PrintfulV2OrderCosts = {
+  calculation_status?: string;
+  currency?: string;
+  total?: string;
+};
+
+type PrintfulV2OrderItemDetail = {
+  source?: string;
+  catalog_variant_id?: number;
+  quantity?: number;
+  placements?: Array<{
+    layers?: Array<{ type?: string; url?: string }>;
+  }>;
+};
+
+type PrintfulV2OrderReadback = {
+  id?: string | number;
+  external_id?: string;
+  recipient?: PrintfulV2Recipient;
+  status?: string;
+  costs?: PrintfulV2OrderCosts;
+};
+
+const RECIPIENT_MATCH_KEYS = [
+  "name",
+  "country_code",
+  "state_code",
+  "address1",
+  "address2",
+  "city",
+  "zip",
+] as const satisfies ReadonlyArray<keyof PrintfulV2Recipient>;
+
+/** Exact variant + artwork must match checkout; Printful order GET only returns summaries. */
+function orderItemsMatchCheckout(
+  items: PrintfulV2OrderItemDetail[] | null,
+  input: SubmitPrintfulV2CatalogOrderInput,
+): boolean {
+  if (!items || items.length !== 1) return false;
+  const item = items[0];
+  if (item.source != null && item.source !== "catalog") return false;
+  if (item.catalog_variant_id !== input.catalogVariantId) return false;
+  if (item.quantity !== 1) return false;
+  const fileUrls = (item.placements || []).flatMap((placement) =>
+    (placement.layers || [])
+      .filter((layer) => layer.type == null || layer.type === "file")
+      .map((layer) => layer.url)
+      .filter((url): url is string => typeof url === "string" && url.length > 0),
+  );
+  return fileUrls.includes(input.fileUrl);
+}
+
+function recipientMatchesCheckout(
+  actual: PrintfulV2Recipient | undefined,
+  expected: PrintfulV2Recipient,
+): boolean {
+  if (!actual) return false;
+  return RECIPIENT_MATCH_KEYS.every(
+    (key) => (actual[key] || "") === (expected[key] || ""),
+  );
+}
+
+/**
+ * Shared checkout alignment for draft confirmation and externally confirmed
+ * GET readback. Returns an error code, or null when the provider order matches.
+ */
+function checkoutAlignmentError(
+  order: PrintfulV2OrderReadback,
+  items: PrintfulV2OrderItemDetail[] | null,
+  input: SubmitPrintfulV2CatalogOrderInput,
+): string | null {
+  if (!orderItemsMatchCheckout(items, input)) return "printful_v2_items_mismatch";
+  if (!recipientMatchesCheckout(order.recipient, input.recipient)) {
+    return "printful_v2_recipient_mismatch";
+  }
+  if (order.costs?.calculation_status !== "done") return "printful_v2_costs_pending";
+  const rawTotal = order.costs.total;
+  if (
+    order.costs.currency !== "USD" ||
+    typeof rawTotal !== "string" ||
+    !/^\d+(?:\.\d{1,2})?$/.test(rawTotal)
+  ) {
+    return "printful_v2_costs_invalid";
+  }
+  if (!input.contribution) return "merch_margin_estimate_unavailable";
+  const margin = evaluateMerchContribution({
+    ...input.contribution,
+    providerTotalUsdCents: Math.round(Number(rawTotal) * 100),
+  });
+  return margin.allowed ? null : margin.code;
+}
+
 /** A draft is a durable provider identity, never evidence that production was confirmed. */
 export async function submitPrintfulV2CatalogOrder(input: SubmitPrintfulV2CatalogOrderInput): Promise<SubmitPrintfulV2OrderResult> {
   if (!input.contribution || !evaluateMerchContribution(input.contribution).allowed) {
@@ -276,39 +368,44 @@ export async function submitPrintfulV2CatalogOrder(input: SubmitPrintfulV2Catalo
   if (!created.ok || created.orderId == null) return { ...created, ok: false, error: created.error || "printful_v2_identity_missing" };
   const headers = { Authorization: `Bearer ${getToken()}`, "X-PF-Store-Id": getStoreId() };
   const url = `${getPrintfulApiBase()}/v2/orders/${encodeURIComponent(String(created.orderId))}`;
-  type Order = { id?: string | number; external_id?: string; recipient?: PrintfulV2Recipient; status?: string; costs?: { calculation_status?: string; currency?: string; total?: string } };
-  const read = async (): Promise<Order | null> => {
+  const read = async (): Promise<PrintfulV2OrderReadback | null> => {
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
     if (!response.ok) return null;
-    const result = await response.json() as { data?: Order };
+    const result = await response.json() as { data?: PrintfulV2OrderReadback };
     return result.data && String(result.data.id) === String(created.orderId) && result.data.external_id === normalizeExternalId(input.externalId) ? result.data : null;
   };
-  const confirmed = (order: Order | null) => Boolean(order && ["pending", "inprocess", "partial", "fulfilled"].includes(order.status || ""));
+  /** Order GET summaries omit artwork; full items are required for exact variant/file checks. */
+  const readItems = async (): Promise<PrintfulV2OrderItemDetail[] | null> => {
+    const response = await fetch(`${url}/order-items`, { headers, signal: AbortSignal.timeout(15_000) });
+    if (!response.ok) return null;
+    const result = await response.json() as { data?: unknown };
+    return Array.isArray(result.data) ? (result.data as PrintfulV2OrderItemDetail[]) : null;
+  };
+  const confirmed = (order: PrintfulV2OrderReadback | null) => Boolean(order && ["pending", "inprocess", "partial", "fulfilled"].includes(order.status || ""));
   const held = (error: string, state?: string): SubmitPrintfulV2OrderResult => ({ ...created, ok: false, status: 409, error, providerState: state || "unknown" });
+  const acceptIfAligned = async (order: PrintfulV2OrderReadback): Promise<SubmitPrintfulV2OrderResult> => {
+    const mismatch = checkoutAlignmentError(order, await readItems(), input);
+    if (mismatch) return held(mismatch, order.status);
+    return { ...created, providerState: order.status };
+  };
   try {
     let order = await read();
     if (!order || order.external_id !== normalizeExternalId(input.externalId)) return held("printful_v2_intent_mismatch", order?.status);
-    if (confirmed(order)) return { ...created, providerState: order!.status };
+    // Externally confirmed states still require exact items/recipient/actual-cost checks.
+    if (confirmed(order)) return await acceptIfAligned(order);
     if (!order || order.status !== "draft") return held("printful_v2_operator_review_required", order?.status);
     if (/^(0|false|no)$/i.test((process.env.PRINTFUL_AUTO_CONFIRM ?? "true").trim())) return held("printful_v2_manual_review_required", "draft");
     // Reconciled drafts may have been edited outside this application. Do not charge
     // them without an operator comparing the actual variant/artwork and destination.
     if (created.reconciled) return held("printful_v2_existing_draft_review_required", order.status);
-    const expectedRecipient = input.recipient;
-    if (!order.recipient || ["name", "country_code", "state_code", "address1", "address2", "city", "zip"].some(key =>
-      (order!.recipient![key as keyof PrintfulV2Recipient] || "") !== (expectedRecipient[key as keyof PrintfulV2Recipient] || ""))) {
-      return held("printful_v2_recipient_mismatch", order.status);
-    }
-    if (order.costs?.calculation_status !== "done") return held("printful_v2_costs_pending", "draft");
-    const rawTotal = order.costs.total;
-    if (order.costs.currency !== "USD" || typeof rawTotal !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(rawTotal)) return held("printful_v2_costs_invalid", "draft");
-    const margin = evaluateMerchContribution({ ...input.contribution, providerTotalUsdCents: Math.round(Number(rawTotal) * 100) });
-    if (!margin.allowed) return held(margin.code, "draft");
+    const preConfirmMismatch = checkoutAlignmentError(order, await readItems(), input);
+    if (preConfirmMismatch) return held(preConfirmMismatch, order.status);
     // One attempt only; a timeout may mean acceptance. Re-read, never create a replacement.
     try {
       await fetch(`${url}/confirmation`, { method: "POST", headers, signal: AbortSignal.timeout(15_000) });
     } catch { /* reconcile below */ }
     order = await read();
-    return confirmed(order) ? { ...created, providerState: order!.status } : held("printful_v2_confirmation_unresolved", order?.status);
+    if (!confirmed(order)) return held("printful_v2_confirmation_unresolved", order?.status);
+    return await acceptIfAligned(order!);
   } catch { return held("printful_v2_status_unavailable"); }
 }
