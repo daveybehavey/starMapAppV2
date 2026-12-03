@@ -60,33 +60,51 @@ test("R1: typing 2019-7-4 char-by-char lands on 2019-07-4, never 2019-74", () =>
   assert.equal(normalizeFlexibleDateInput(value), "2019-07-04");
 });
 
-test("R1: typing the 6-digit 201974 lands on 2019-07-4, never 2019-74", () => {
-  // A two-digit "month" above 12 can never be a month: the digits
-  // regroup as a single-digit month plus the first day digit.
-  const { value, seen } = typeSequence("201974");
-  assert.equal(value, "2019-07-4");
-  assert.ok(!seen.includes("2019-74"));
-  assert.equal(normalizeFlexibleDateInput(value), "2019-07-04");
+test("R1: 6-digit 201974 defers regrouping to blur and settles to 2019-07-04", () => {
+  // While typing, keep room for an 8-digit entry; at blur, an unambiguous
+  // single-digit month (2..9) + day settles cleanly and notifies consumers.
+  const { value } = typeSequence("201974");
+  assert.equal(value, "2019-74");
+  const settled = normalizeFlexibleDateInput(value);
+  assert.equal(settled, "2019-07-04");
+  assert.equal(shouldNotifyDateInputBlurValue(value, settled), true);
 });
 
-test("R1: a 7-digit single-digit-month entry regroups (2019714 -> 2019-07-14)", () => {
-  const { value, seen } = typeSequence("2019714");
-  assert.equal(value, "2019-07-14");
-  assert.ok(!seen.includes("2019-71-4"));
+test("R1: 7-digit 2019714 defers regrouping to blur and settles to 2019-07-14", () => {
+  const { value } = typeSequence("2019714");
+  assert.equal(value, "2019-71-4");
+  const settled = normalizeFlexibleDateInput(value);
+  assert.equal(settled, "2019-07-14");
+  assert.equal(shouldNotifyDateInputBlurValue(value, settled), true);
 });
 
-test("R1: separator preservation is typing-only and leaves blur semantics unchanged", () => {
+test("R1: 8-digit entries with invalid months stay invalid and never drop the 8th digit", () => {
+  // Codex P2 on PR #664: typing 20191314 (or 20192145) must not regroup at
+  // digit 7 into a 10-char valid ISO date that swallows the final keystroke.
+  for (const [raw, expected] of [
+    ["20191314", "2019-13-14"],
+    ["20192145", "2019-21-45"],
+  ]) {
+    const { value } = typeSequence(raw);
+    assert.equal(value, expected);
+    assert.equal(isValidIsoDateInput(value), false);
+    assert.equal(isValidIsoDateInput(normalizeFlexibleDateInput(value)), false);
+  }
+  // 13-19 prefixes also do not silently turn an incomplete 7-digit typo into Jan.
+  assert.equal(normalizeFlexibleDateInput("2019-13-1"), "2019-13-1");
+});
+
+test("R1: separator preservation is typing-only and valid two-digit months are untouched", () => {
   // The dashed documented path keeps its separators at every keystroke
   // now (no flicker at the first dash).
   const dashed = typeSequence("2019-07-14");
   assert.equal(dashed.value, "2019-07-14");
   assert.equal(dashed.seen[4], "2019-");
-  // Blur (default) semantics are unchanged: a 6-digit partial is not
-  // regrouped and a trailing dash is not kept.
-  assert.equal(normalizeFlexibleDateInput("201974"), "2019-74");
+  // Trailing dash is not kept on blur.
   assert.equal(normalizeFlexibleDateInput("2019-"), "2019");
   // A valid two-digit month is never regrouped.
   assert.equal(normalizeFlexibleDateInput("201912", TYPING), "2019-12");
+  assert.equal(normalizeFlexibleDateInput("201912"), "2019-12");
 });
 
 test("X01: typing 2019-07-14 with dashes lands on 2019-07-14, never 2019-07-01", () => {

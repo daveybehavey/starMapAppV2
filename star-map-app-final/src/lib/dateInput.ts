@@ -83,35 +83,40 @@ export function normalizeFlexibleDateInput(
     // R1 (fleet PR #28, P3): the typing pass re-shapes raw keystrokes
     // through this digits fallback, which used to drop a separator the
     // user had typed ("2019-" -> "2019", "2019-7-" -> "2019-7"), so
-    // typing 2019-7-4 char-by-char collapsed to "2019-74". A typed
-    // trailing separator survives while the value is still partial, and
-    // for year-first entries (1900..2100) a two-digit "month" above 12
-    // can never be a month, so it regroups as a single-digit month plus
-    // the first day digit (201974 -> 2019-7-4). Do NOT apply that
-    // regrouping to non-year-first prefixes (such as month-first
-    // MM/DD/YYYY entries like 07/14/2019 -> digits "071420..."), where
-    // digits 5-6 are the start of the year rather than an impossible
-    // month. Blur (default) semantics are unchanged.
+    // typing 2019-7-4 char-by-char collapsed to "2019-74". Keep a typed
+    // trailing separator while the value is still partial, and defer
+    // ambiguous 6/7-digit impossible-month regrouping (201974 / 2019714)
+    // to blur so typing an 8-digit entry (e.g. 07142019 or invalid
+    // 20191314) never prematurely reaches maxLength={10} at digit 7.
     if (!digits) return "";
     const trailingSep = /[-/.]$/.test(trimmed) ? trimmed.slice(-1) : "";
     if (digits.length <= 4) return `${digits}${trailingSep}`;
-    const startYear = Number(digits.slice(0, 4));
-    const isYearFirstPrefix = startYear >= 1900 && startYear <= 2100;
-    if (digits.length <= 6) {
-      const month = digits.slice(4);
-      if (isYearFirstPrefix && month.length === 2 && Number(month) > 12) {
-        return `${digits.slice(0, 4)}-${month[0]}-${month[1]}`;
-      }
-      return `${digits.slice(0, 4)}-${month}${trailingSep}`;
-    }
-    const month = digits.slice(4, 6);
-    if (isYearFirstPrefix && Number(month) > 12) {
-      return `${digits.slice(0, 4)}-${month[0]}-${digits.slice(5)}`;
-    }
+    if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}${trailingSep}`;
     return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}${trailingSep}`;
   }
   if (digits.length <= 4) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  if (digits.length <= 6) {
+    const startYear = Number(digits.slice(0, 4));
+    const month = digits.slice(4);
+    if (
+      startYear >= 1900 &&
+      startYear <= 2100 &&
+      month.length === 2 &&
+      Number(month) >= 20
+    ) {
+      const candidate = `${digits.slice(0, 4)}-0${month[0]}-0${month[1]}`;
+      if (isValidIsoDateInput(candidate)) return candidate;
+    }
+    return `${digits.slice(0, 4)}-${month}`;
+  }
+  if (digits.length === 7) {
+    const startYear = Number(digits.slice(0, 4));
+    const month = digits.slice(4, 6);
+    if (startYear >= 1900 && startYear <= 2100 && Number(month) >= 20) {
+      const candidate = `${digits.slice(0, 4)}-0${month[0]}-${digits.slice(5)}`;
+      if (isValidIsoDateInput(candidate)) return candidate;
+    }
+  }
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
 }
 
