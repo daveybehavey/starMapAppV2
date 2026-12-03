@@ -85,21 +85,27 @@ export function normalizeFlexibleDateInput(
     // user had typed ("2019-" -> "2019", "2019-7-" -> "2019-7"), so
     // typing 2019-7-4 char-by-char collapsed to "2019-74". A typed
     // trailing separator survives while the value is still partial, and
-    // a two-digit "month" above 12 can never be a month, so it regroups
-    // as a single-digit month plus the first day digit (201974 ->
-    // 2019-7-4). Blur (default) semantics are unchanged.
+    // for year-first entries (1900..2100) a two-digit "month" above 12
+    // can never be a month, so it regroups as a single-digit month plus
+    // the first day digit (201974 -> 2019-7-4). Do NOT apply that
+    // regrouping to non-year-first prefixes (such as month-first
+    // MM/DD/YYYY entries like 07/14/2019 -> digits "071420..."), where
+    // digits 5-6 are the start of the year rather than an impossible
+    // month. Blur (default) semantics are unchanged.
     if (!digits) return "";
     const trailingSep = /[-/.]$/.test(trimmed) ? trimmed.slice(-1) : "";
     if (digits.length <= 4) return `${digits}${trailingSep}`;
+    const startYear = Number(digits.slice(0, 4));
+    const isYearFirstPrefix = startYear >= 1900 && startYear <= 2100;
     if (digits.length <= 6) {
       const month = digits.slice(4);
-      if (month.length === 2 && Number(month) > 12) {
+      if (isYearFirstPrefix && month.length === 2 && Number(month) > 12) {
         return `${digits.slice(0, 4)}-${month[0]}-${month[1]}`;
       }
       return `${digits.slice(0, 4)}-${month}${trailingSep}`;
     }
     const month = digits.slice(4, 6);
-    if (Number(month) > 12) {
+    if (isYearFirstPrefix && Number(month) > 12) {
       return `${digits.slice(0, 4)}-${month[0]}-${digits.slice(5)}`;
     }
     return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}${trailingSep}`;

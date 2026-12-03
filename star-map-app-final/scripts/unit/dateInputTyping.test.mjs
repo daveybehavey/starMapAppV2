@@ -138,6 +138,22 @@ test("month-first values normalize identically in typing and blur modes", () => 
   assert.equal(normalizeFlexibleDateInput("07/14/2019"), "2019-07-14");
 });
 
+test("R1 regression: typing month-first 07/14/2019 and 07142019 char-by-char lands on 2019-07-14", () => {
+  // Codex P1 on PR #664: digits 5-6 ("20") in a month-first entry are the
+  // start of the year, not an impossible month. Regrouping 071420 into
+  // 0714-2-0 made the 7th keystroke form 0714-02-01 (len 10) and swallow '9'.
+  for (const input of ["07/14/2019", "07142019", "12/25/1999", "02/29/2020"]) {
+    const { value, seen } = typeSequence(input);
+    assert.ok(!seen.includes("0714-02-01"), `must not regroup ${input} into bogus year 0714`);
+    assert.equal(value, normalizeFlexibleDateInput(input));
+  }
+  assert.equal(typeSequence("07/14/2019").value, "2019-07-14");
+  assert.equal(typeSequence("07142019").value, "2019-07-14");
+  // Invalid month-first entry must not silently become a valid bogus ISO date.
+  const invalid = typeSequence("13/14/2019");
+  assert.equal(isValidIsoDateInput(invalid.value), false);
+});
+
 test("complete and invalid values are untouched by typing mode", () => {
   assert.equal(normalizeFlexibleDateInput("2019-07-04", TYPING), "2019-07-04");
   assert.equal(normalizeFlexibleDateInput("2019-04-31", TYPING), "2019-04-31");
