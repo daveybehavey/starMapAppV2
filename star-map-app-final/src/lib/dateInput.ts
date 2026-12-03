@@ -79,8 +79,44 @@ export function normalizeFlexibleDateInput(
       return `${digits.slice(4, 8)}-${digits.slice(0, 2)}-${digits.slice(2, 4)}`;
     }
   }
+  if (options?.whileTyping) {
+    // R1 (fleet PR #28, P3): the typing pass re-shapes raw keystrokes
+    // through this digits fallback, which used to drop a separator the
+    // user had typed ("2019-" -> "2019", "2019-7-" -> "2019-7"), so
+    // typing 2019-7-4 char-by-char collapsed to "2019-74". Keep a typed
+    // trailing separator while the value is still partial, and defer
+    // ambiguous 6/7-digit impossible-month regrouping (201974 / 2019714)
+    // to blur so typing an 8-digit entry (e.g. 07142019 or invalid
+    // 20191314) never prematurely reaches maxLength={10} at digit 7.
+    if (!digits) return "";
+    const trailingSep = /[-/.]$/.test(trimmed) ? trimmed.slice(-1) : "";
+    if (digits.length <= 4) return `${digits}${trailingSep}`;
+    if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}${trailingSep}`;
+    return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}${trailingSep}`;
+  }
   if (digits.length <= 4) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  if (digits.length <= 6) {
+    const startYear = Number(digits.slice(0, 4));
+    const month = digits.slice(4);
+    if (
+      startYear >= 1900 &&
+      startYear <= 2100 &&
+      month.length === 2 &&
+      Number(month) >= 20
+    ) {
+      const candidate = `${digits.slice(0, 4)}-0${month[0]}-0${month[1]}`;
+      if (isValidIsoDateInput(candidate)) return candidate;
+    }
+    return `${digits.slice(0, 4)}-${month}`;
+  }
+  if (digits.length === 7) {
+    const startYear = Number(digits.slice(0, 4));
+    const month = digits.slice(4, 6);
+    if (startYear >= 1900 && startYear <= 2100 && Number(month) >= 20) {
+      const candidate = `${digits.slice(0, 4)}-0${month[0]}-${digits.slice(5)}`;
+      if (isValidIsoDateInput(candidate)) return candidate;
+    }
+  }
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
 }
 

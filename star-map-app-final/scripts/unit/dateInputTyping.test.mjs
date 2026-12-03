@@ -47,6 +47,66 @@ test("X01: typing 20190714 char-by-char lands on 2019-07-14, never 2019-07-01", 
   assert.ok(!seen.includes("2019-07-01"));
 });
 
+test("R1: typing 2019-7-4 char-by-char lands on 2019-07-4, never 2019-74", () => {
+  // Fleet PR #28 P3: the digits fallback dropped a typed separator
+  // ("2019-" -> "2019", "2019-7-" -> "2019-7"), so the dashed
+  // single-digit path collapsed to "2019-74". Separators now survive
+  // the intermediate passes, and blur settles the padded date.
+  const { value, seen } = typeSequence("2019-7-4");
+  assert.equal(value, "2019-07-4");
+  assert.equal(seen[4], "2019-");
+  assert.equal(seen[6], "2019-7-");
+  assert.ok(!seen.includes("2019-74"));
+  assert.equal(normalizeFlexibleDateInput(value), "2019-07-04");
+});
+
+test("R1: 6-digit 201974 defers regrouping to blur and settles to 2019-07-04", () => {
+  // While typing, keep room for an 8-digit entry; at blur, an unambiguous
+  // single-digit month (2..9) + day settles cleanly and notifies consumers.
+  const { value } = typeSequence("201974");
+  assert.equal(value, "2019-74");
+  const settled = normalizeFlexibleDateInput(value);
+  assert.equal(settled, "2019-07-04");
+  assert.equal(shouldNotifyDateInputBlurValue(value, settled), true);
+});
+
+test("R1: 7-digit 2019714 defers regrouping to blur and settles to 2019-07-14", () => {
+  const { value } = typeSequence("2019714");
+  assert.equal(value, "2019-71-4");
+  const settled = normalizeFlexibleDateInput(value);
+  assert.equal(settled, "2019-07-14");
+  assert.equal(shouldNotifyDateInputBlurValue(value, settled), true);
+});
+
+test("R1: 8-digit entries with invalid months stay invalid and never drop the 8th digit", () => {
+  // Codex P2 on PR #664: typing 20191314 (or 20192145) must not regroup at
+  // digit 7 into a 10-char valid ISO date that swallows the final keystroke.
+  for (const [raw, expected] of [
+    ["20191314", "2019-13-14"],
+    ["20192145", "2019-21-45"],
+  ]) {
+    const { value } = typeSequence(raw);
+    assert.equal(value, expected);
+    assert.equal(isValidIsoDateInput(value), false);
+    assert.equal(isValidIsoDateInput(normalizeFlexibleDateInput(value)), false);
+  }
+  // 13-19 prefixes also do not silently turn an incomplete 7-digit typo into Jan.
+  assert.equal(normalizeFlexibleDateInput("2019-13-1"), "2019-13-1");
+});
+
+test("R1: separator preservation is typing-only and valid two-digit months are untouched", () => {
+  // The dashed documented path keeps its separators at every keystroke
+  // now (no flicker at the first dash).
+  const dashed = typeSequence("2019-07-14");
+  assert.equal(dashed.value, "2019-07-14");
+  assert.equal(dashed.seen[4], "2019-");
+  // Trailing dash is not kept on blur.
+  assert.equal(normalizeFlexibleDateInput("2019-"), "2019");
+  // A valid two-digit month is never regrouped.
+  assert.equal(normalizeFlexibleDateInput("201912", TYPING), "2019-12");
+  assert.equal(normalizeFlexibleDateInput("201912"), "2019-12");
+});
+
 test("X01: typing 2019-07-14 with dashes lands on 2019-07-14, never 2019-07-01", () => {
   const { value, seen } = typeSequence("2019-07-14");
   assert.equal(value, "2019-07-14");
@@ -94,6 +154,22 @@ test("month-first values normalize identically in typing and blur modes", () => 
   assert.equal(normalizeFlexibleDateInput("7/4/2019"), "2019-07-04");
   assert.equal(normalizeFlexibleDateInput("07/14/2019", TYPING), "2019-07-14");
   assert.equal(normalizeFlexibleDateInput("07/14/2019"), "2019-07-14");
+});
+
+test("R1 regression: typing month-first 07/14/2019 and 07142019 char-by-char lands on 2019-07-14", () => {
+  // Codex P1 on PR #664: digits 5-6 ("20") in a month-first entry are the
+  // start of the year, not an impossible month. Regrouping 071420 into
+  // 0714-2-0 made the 7th keystroke form 0714-02-01 (len 10) and swallow '9'.
+  for (const input of ["07/14/2019", "07142019", "12/25/1999", "02/29/2020"]) {
+    const { value, seen } = typeSequence(input);
+    assert.ok(!seen.includes("0714-02-01"), `must not regroup ${input} into bogus year 0714`);
+    assert.equal(value, normalizeFlexibleDateInput(input));
+  }
+  assert.equal(typeSequence("07/14/2019").value, "2019-07-14");
+  assert.equal(typeSequence("07142019").value, "2019-07-14");
+  // Invalid month-first entry must not silently become a valid bogus ISO date.
+  const invalid = typeSequence("13/14/2019");
+  assert.equal(isValidIsoDateInput(invalid.value), false);
 });
 
 test("complete and invalid values are untouched by typing mode", () => {
