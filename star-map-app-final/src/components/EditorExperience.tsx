@@ -54,7 +54,10 @@ import {
   normalizeCheckoutPromoCode,
   resolveEditorCheckoutPromoCode,
 } from "@/lib/checkoutPromotions";
-import { syncSampleDesignTextBoxes } from "@/lib/sampleDesignTextSync";
+import {
+  CLASSIC_DEFAULT_TITLE,
+  syncSampleDesignTextBoxes,
+} from "@/lib/sampleDesignTextSync";
 import { CheckoutLegalNotice } from "@/components/CheckoutLegalNotice";
 import {
   formatPrice,
@@ -1113,6 +1116,28 @@ export function EditorExperience({
         setRevealed(true);
       }
 
+      // Campaign/quick URL handoffs set date+place but historically left classic
+      // placeholder title/subtitle/dedication untouched. Sync place + date into
+      // eligible subtitle/dedication boxes so the preview matches the moment.
+      // Use the validated YYYY-MM-DD `dateParam` directly rather than formatting
+      // `state.dateTime` in the placeholder `UTC` zone — for name-only handoffs
+      // from east-of-UTC browsers (e.g. Pacific/Auckland during DST), browser-local
+      // noon converts to the previous UTC day (`2026-11-30T23:00:00Z`).
+      if (hasValidDate || hasLocation) {
+        const state = useStore.getState();
+        const synced = syncSampleDesignTextBoxes({
+          textBoxes: state.textBoxes,
+          touched: {},
+          lastAutoSynced: state.sampleDesignLastAutoSynced,
+          locationDisplayName: hasLocation ? state.location.name : null,
+          dateValue: hasValidDate && dateParam ? dateParam.trim() : null,
+        });
+        if (synced.changed) {
+          setTextBoxes(synced.textBoxes);
+          useStore.getState().setSampleDesignLastAutoSynced(synced.lastAutoSynced);
+        }
+      }
+
       const giftTraffic = resolveEditorGiftTrafficIntent({
         source: sourceParam,
         checkoutParam,
@@ -1169,6 +1194,7 @@ export function EditorExperience({
     setLocation,
     setPrintShippingCountryValue,
     setRevealed,
+    setTextBoxes,
   ]);
 
   const applyHydratedMapRecipe = useCallback(
@@ -2602,6 +2628,9 @@ export function EditorExperience({
 
   const showGuidedForm = !revealed;
   const showEditor = revealed && showAdvanced;
+  const titleBoxText = textBoxes.find((box) => box.id === "title")?.text?.trim() ?? "";
+  const showDefaultTitleHint =
+    revealed && !showEditor && titleBoxText === CLASSIC_DEFAULT_TITLE;
   const showSetupPanels = !revealed || showEditor;
   const visibleTextBoxes = showGuidedForm ? textBoxes.slice(0, 1) : textBoxes;
   const cardIds = ["dateLocation", "textStyling", "style", "shape", "frame", "advanced"] as const;
@@ -4034,6 +4063,14 @@ export function EditorExperience({
                             </button>
                           )}
                         </div>
+                        {showDefaultTitleHint && (
+                          <p
+                            className="mt-2 text-[11px] text-amber-100/90"
+                            data-testid="default-title-hint"
+                          >
+                            Default title — change it in Customize more.
+                          </p>
+                        )}
                         {printCheckoutEnabled && posterAspectMismatch && (
                           <PrintAspectMismatchNotice aspectRatio={aspectRatio} className="mt-2" />
                         )}
