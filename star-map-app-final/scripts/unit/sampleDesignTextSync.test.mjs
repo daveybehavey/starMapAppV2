@@ -77,6 +77,34 @@ test("classic editor defaults sync place and date like sample placeholders", () 
   assert.equal(synced.textBoxes.find((b) => b.id === "dedication")?.text, "June 1, 2024");
 });
 
+test("URL handoff dedication sync preserves validated calendar date without UTC placeholder shift", () => {
+  // Codex P2 on PR #662: for name-only handoffs in east-of-UTC zones (e.g.
+  // Pacific/Auckland UTC+13 during DST), browser-local noon for 2026-12-01 is
+  // 2026-11-30T23:00:00Z. Formatting that instant in placeholder timezone UTC
+  // shifted the dedication to "November 30, 2026". Syncing with the validated
+  // YYYY-MM-DD query param preserves "December 1, 2026".
+  const boxes = [
+    { id: "title", text: CLASSIC_DEFAULT_TITLE },
+    { id: "subtitle", text: CLASSIC_DEFAULT_SUBTITLE },
+    { id: "dedication", text: CLASSIC_DEFAULT_DEDICATION },
+  ];
+  const synced = syncSampleDesignTextBoxes({
+    textBoxes: boxes,
+    touched: {},
+    locationDisplayName: null,
+    dateValue: "2026-12-01",
+  });
+  assert.equal(synced.changed, true);
+  assert.equal(synced.textBoxes.find((b) => b.id === "dedication")?.text, "December 1, 2026");
+
+  const editor = read("src/components/EditorExperience.tsx");
+  const handoffStart = editor.indexOf("if (hasValidDate || hasLocation) {");
+  assert.notEqual(handoffStart, -1, "expected URL handoff text sync block in EditorExperience");
+  const handoffBlock = editor.slice(handoffStart, handoffStart + 500);
+  assert.match(handoffBlock, /dateValue:\s*hasValidDate && dateParam \? dateParam\.trim\(\) : null/);
+  assert.doesNotMatch(handoffBlock, /formatDateTimeForLocation\(state\.dateTime/);
+});
+
 test("user-edited subtitle and dedication are preserved", () => {
   assert.ok(wedding);
   const boxes = wedding.textBoxes.map((b) =>

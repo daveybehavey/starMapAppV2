@@ -1119,16 +1119,18 @@ export function EditorExperience({
       // Campaign/quick URL handoffs set date+place but historically left classic
       // placeholder title/subtitle/dedication untouched. Sync place + date into
       // eligible subtitle/dedication boxes so the preview matches the moment.
+      // Use the validated YYYY-MM-DD `dateParam` directly rather than formatting
+      // `state.dateTime` in the placeholder `UTC` zone — for name-only handoffs
+      // from east-of-UTC browsers (e.g. Pacific/Auckland during DST), browser-local
+      // noon converts to the previous UTC day (`2026-11-30T23:00:00Z`).
       if (hasValidDate || hasLocation) {
         const state = useStore.getState();
-        const tz = state.location.timezone || resolvedCityTimeZone || "UTC";
-        const parts = hasValidDate ? formatDateTimeForLocation(state.dateTime, tz) : null;
         const synced = syncSampleDesignTextBoxes({
           textBoxes: state.textBoxes,
           touched: {},
           lastAutoSynced: state.sampleDesignLastAutoSynced,
           locationDisplayName: hasLocation ? state.location.name : null,
-          dateValue: parts?.date || (hasValidDate ? dateParam : null),
+          dateValue: hasValidDate && dateParam ? dateParam.trim() : null,
         });
         if (synced.changed) {
           setTextBoxes(synced.textBoxes);
