@@ -14,6 +14,7 @@ import {
   trackBeginCheckout,
   trackCheckoutClientDiagnostic,
   trackFunnelStep,
+  trackGrowthLoopEvent,
   trackSelectItem,
   trackViewItemList,
 } from "@/lib/analytics";
@@ -1398,6 +1399,7 @@ export default function DownloadClient() {
       setReferralCopied(true);
       window.setTimeout(() => setReferralCopied(false), 2000);
       track("referral_link_copied", { source: "download" });
+      trackGrowthLoopEvent("share_click", { source: "download_copy" });
     } catch {
       // ignore clipboard failures
     }
@@ -1415,6 +1417,7 @@ export default function DownloadClient() {
       setReferralPostCopied(true);
       window.setTimeout(() => setReferralPostCopied(false), 2000);
       track("referral_post_template_copied", { source: "download" });
+      trackGrowthLoopEvent("share_click", { source: "download_post" });
     } catch {
       // ignore clipboard failures
     }
@@ -1436,6 +1439,7 @@ export default function DownloadClient() {
             url: shareUrlValue,
           });
           track("referral_link_shared", { source: "download", platform: "native" });
+          trackGrowthLoopEvent("share_click", { source: "download_native" });
           return;
         } catch {
           // Fall through to web share URLs.
@@ -1454,6 +1458,7 @@ export default function DownloadClient() {
       })();
       window.open(shareUrl, "_blank", "noopener,noreferrer");
       track("referral_link_shared", { source: "download", platform });
+      trackGrowthLoopEvent("share_click", { source: `download_${platform}` });
     },
     [referralLink],
   );

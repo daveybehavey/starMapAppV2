@@ -346,6 +346,10 @@ export function trackBeginCheckout(input: CheckoutAnalyticsInput & { source?: st
     include_second_copy: input.includeSecondCopy ?? undefined,
     source: input.source,
   });
+  trackGrowthLoopEvent("checkout_start", {
+    source: input.source ?? "checkout",
+    plan: input.orderType === "print" ? (input.printVariant ?? "poster_unframed") : (input.plan ?? "single"),
+  });
 }
 
 function persistPendingGa4Purchase(input: PurchaseAnalyticsInput) {
@@ -366,6 +370,27 @@ export function trackPurchaseCompleted(
   options?: { skipAnalytics?: boolean },
 ) {
   if (options?.skipAnalytics) return;
+
+  // Loop 0 privacy-friendly first-party counter (cookieless, DNT-honored, deduped per transaction).
+  if (typeof window !== "undefined" && input.transactionId) {
+    const dedupeKey = `growth:purchase:${input.transactionId}`;
+    let alreadyCounted = false;
+    try {
+      if (sessionStorage.getItem(dedupeKey) === "1") {
+        alreadyCounted = true;
+      } else {
+        sessionStorage.setItem(dedupeKey, "1");
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+    if (!alreadyCounted) {
+      trackFunnelStep("purchase", {
+        source: input.orderType === "print" ? "print_order" : "digital_order",
+        plan: input.orderType === "print" ? (input.printVariant ?? "poster_unframed") : (input.plan ?? "single"),
+      });
+    }
+  }
 
   const paidTotal =
     typeof input.value === "number" && Number.isFinite(input.value) ? input.value : null;
@@ -630,6 +655,38 @@ type FunnelEventProps = EventProps & {
   experiment?: string;
   variant?: string;
 };
+
+export const GROWTH_LOOP_EVENTS = [
+  "share_click",
+  "referral_visit",
+  "checkout_start",
+  "purchase",
+] as const;
+
+export type GrowthLoopEvent = (typeof GROWTH_LOOP_EVENTS)[number];
+
+/**
+ * Privacy-friendly Loop 0 growth event emitter.
+ * Records aggregate first-party funnel counters (cookieless, DNT-honored, zero PII)
+ * and forwards to GA4/PostHog only when analytics consent is granted.
+ */
+export function trackGrowthLoopEvent(event: GrowthLoopEvent, props?: FunnelEventProps) {
+  const payload = removeUndefinedValues({
+    ...props,
+  });
+  if (canTrackAnalytics()) {
+    track(event, payload);
+  }
+  if (canTrackFunnelCounters()) {
+    postFunnelCounter({
+      step: event,
+      source: typeof payload.source === "string" ? payload.source : undefined,
+      plan: typeof payload.plan === "string" ? payload.plan : undefined,
+      experiment: typeof payload.experiment === "string" ? payload.experiment : undefined,
+      variant: typeof payload.variant === "string" ? payload.variant : undefined,
+    });
+  }
+}
 
 export function trackFunnelStep(step: FunnelStep, props?: FunnelEventProps) {
   const payload = removeUndefinedValues({

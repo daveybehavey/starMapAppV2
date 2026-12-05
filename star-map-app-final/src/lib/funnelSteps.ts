@@ -14,6 +14,10 @@ export const FUNNEL_STEPS = [
   "download_started",
   "download_completed",
   "download_failed",
+  "share_click",
+  "referral_visit",
+  "checkout_start",
+  "purchase",
 ] as const;
 
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
