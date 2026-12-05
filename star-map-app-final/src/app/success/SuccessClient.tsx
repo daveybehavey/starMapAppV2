@@ -30,6 +30,7 @@ import {
 } from "@/lib/referralShare";
 import ResilientImage from "@/components/ResilientImage";
 import PostPurchaseProofRequest from "@/components/PostPurchaseProofRequest";
+import LoveShareCard from "@/components/LoveShareCard";
 import { PAYWALL_PRINT_VARIANT_ORDER, isPrintVariant } from "@/lib/printCatalog";
 import { listDownloadPrintUpsellCards } from "@/lib/downloadPrintUpsellCatalog";
 import { getDefaultMerchEditorHref } from "@/lib/merchCatalog";
@@ -1222,6 +1223,11 @@ export default function SuccessClient() {
                     {referralError && <p className="mt-2 text-[11px] text-rose-200">{referralError}</p>}
                   </div>
                 )}
+                <LoveShareCard
+                  surface="success"
+                  referralLink={referralLink}
+                  onBeforeAction={pauseRedirect}
+                />
                 <PostPurchaseProofRequest
                   source="success"
                   orderType={orderType}
