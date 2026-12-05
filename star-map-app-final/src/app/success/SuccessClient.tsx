@@ -9,6 +9,7 @@ import {
   trackBeginCheckout,
   trackCheckoutClientDiagnostic,
   trackFunnelStep,
+  trackGrowthLoopEvent,
   trackPurchaseCompleted,
   trackSelectItem,
   trackViewItemList,
@@ -456,6 +457,7 @@ export default function SuccessClient() {
       setReferralCopied(true);
       window.setTimeout(() => setReferralCopied(false), 2000);
       track("referral_link_copied", { source: "success" });
+      trackGrowthLoopEvent("share_click", { source: "success_copy" });
     } catch {
       // ignore clipboard failures
     }
@@ -474,6 +476,7 @@ export default function SuccessClient() {
       setReferralPostCopied(true);
       window.setTimeout(() => setReferralPostCopied(false), 2000);
       track("referral_post_template_copied", { source: "success" });
+      trackGrowthLoopEvent("share_click", { source: "success_post" });
     } catch {
       // ignore clipboard failures
     }
@@ -496,6 +499,7 @@ export default function SuccessClient() {
             url: shareUrlValue,
           });
           track("referral_link_shared", { source: "success", platform: "native" });
+          trackGrowthLoopEvent("share_click", { source: "success_native" });
           return;
         } catch {
           // Fall through to web share URLs.
@@ -514,6 +518,7 @@ export default function SuccessClient() {
       })();
       window.open(shareUrl, "_blank", "noopener,noreferrer");
       track("referral_link_shared", { source: "success", platform });
+      trackGrowthLoopEvent("share_click", { source: `success_${platform}` });
     },
     [pauseRedirect, referralLink],
   );
