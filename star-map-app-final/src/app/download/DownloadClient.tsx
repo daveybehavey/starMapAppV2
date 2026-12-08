@@ -46,6 +46,7 @@ import {
   getReferralShareMessage,
 } from "@/lib/referralShare";
 import EditorFontShell from "@/components/EditorFontShell";
+import LoveShareCard from "@/components/LoveShareCard";
 import PostPurchaseProofRequest from "@/components/PostPurchaseProofRequest";
 import ResilientImage from "@/components/ResilientImage";
 import {
@@ -2015,6 +2016,10 @@ export default function DownloadClient() {
             </p>
           )}
         </section>
+
+        {paid ? (
+          <LoveShareCard surface="download" referralLink={referralLink} />
+        ) : null}
 
         {paid ? (
           <details className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
