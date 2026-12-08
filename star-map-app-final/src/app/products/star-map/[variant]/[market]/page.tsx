@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Breadcrumbs, BreadcrumbSchema } from "@/components/Breadcrumbs";
+import GoogleRatingsTrust from "@/components/GoogleRatingsTrust";
 import {
   formatPrintPriceWithShipping,
   getPrintProductionReviewDisclosure,
@@ -205,6 +206,8 @@ export default async function VariantLandingPage({ params }: PageProps) {
           </aside>
         </div>
       </section>
+
+      <GoogleRatingsTrust className="mt-8" />
 
       <nav aria-label="Other star map formats" className="mt-8">
         <h2 className="text-sm font-semibold tracking-[0.18em] text-white/70 uppercase">

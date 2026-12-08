@@ -188,22 +188,6 @@ export default function ShopPage() {
       darkCard: false,
     },
     {
-      key: "unframed",
-      variant: "poster_unframed" as PrintVariant | null,
-      imageSrc: HOME_MOCKUPS.unframedPoster,
-      imageFit: "cover",
-      alt: "Unframed StarMapCo square poster print on a white background",
-      title: printTiers.poster_unframed.label,
-      detail: "Large-format poster print — ideal when you want to frame it locally or keep total cost lower.",
-      price: unframedPrice,
-      shippingNote: PRINT_NEUTRAL_SHIPPING_CARD_NOTE,
-      href: "/editor?mode=quick&source=shop-unframed&checkout=print&print_variant=poster_unframed",
-      cta: "Customize poster",
-      ctaClass:
-        "mt-auto inline-flex justify-center rounded-full border border-amber-400/70 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-950 transition hover:bg-amber-100",
-      darkCard: false,
-    },
-    {
       key: "unframed_16x16",
       variant: "poster_unframed_16x16" as PrintVariant | null,
       imageSrc: HOME_MOCKUPS.unframedPoster,
@@ -214,7 +198,23 @@ export default function ShopPage() {
       price: unframed16Price,
       shippingNote: PRINT_NEUTRAL_SHIPPING_CARD_NOTE,
       href: "/editor?mode=quick&source=shop-unframed-16x16&checkout=print&print_variant=poster_unframed_16x16",
-      cta: "Customize poster",
+      cta: "Customize 16×16 poster",
+      ctaClass:
+        "mt-auto inline-flex justify-center rounded-full border border-amber-400/70 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-950 transition hover:bg-amber-100",
+      darkCard: false,
+    },
+    {
+      key: "unframed",
+      variant: "poster_unframed" as PrintVariant | null,
+      imageSrc: HOME_MOCKUPS.unframedPoster,
+      imageFit: "cover",
+      alt: "Unframed StarMapCo square poster print on a white background",
+      title: printTiers.poster_unframed.label,
+      detail: "Large-format 18×18 poster print — ideal when you want to frame it locally or keep total cost lower.",
+      price: unframedPrice,
+      shippingNote: PRINT_NEUTRAL_SHIPPING_CARD_NOTE,
+      href: "/editor?mode=quick&source=shop-unframed&checkout=print&print_variant=poster_unframed",
+      cta: "Customize 18×18 poster",
       ctaClass:
         "mt-auto inline-flex justify-center rounded-full border border-amber-400/70 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-950 transition hover:bg-amber-100",
       darkCard: false,
@@ -340,6 +340,8 @@ export default function ShopPage() {
           HD from <span className="font-semibold text-midnight">{digitalPrice}</span>
           {" · "}
           unframed 16×16 from <span className="font-semibold text-midnight">{unframed16Price}</span>
+          {" · "}
+          18×18 <span className="font-semibold text-midnight">{unframedPrice}</span>
           {" · "}
           framed from <span className="font-semibold text-midnight">{framedPrice}</span>
         </p>
