@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Breadcrumbs, BreadcrumbSchema } from "@/components/Breadcrumbs";
 import DeliveryFormatModule from "@/components/DeliveryFormatModule";
 import FramedProofSection from "@/components/FramedProofSection";
+import GoogleRatingsTrust from "@/components/GoogleRatingsTrust";
 import FaqSchema from "@/components/FaqSchema";
 import OccasionLinks from "@/components/OccasionLinks";
 import PhysicalProductGallerySection from "@/components/PhysicalProductGallerySection";
@@ -110,7 +111,15 @@ export default function StarMapPosterPage() {
         offers: [
           {
             "@type": "Offer",
-            name: "Custom Star Map Poster (Unframed)",
+            name: "Custom Star Map Poster 16×16 (Unframed)",
+            priceCurrency: (printTiers.poster_unframed_16x16.currency || "USD").toUpperCase(),
+            price: (printTiers.poster_unframed_16x16.amountCents / 100).toFixed(2),
+            availability: "https://schema.org/InStock",
+            url: `${siteUrl}/editor?mode=quick&source=poster-schema-print-unframed-16x16&checkout=print&print_variant=poster_unframed_16x16`,
+          },
+          {
+            "@type": "Offer",
+            name: "Custom Star Map Poster 18×18 (Unframed)",
             priceCurrency: (printTiers.poster_unframed.currency || "USD").toUpperCase(),
             price: (printTiers.poster_unframed.amountCents / 100).toFixed(2),
             availability: "https://schema.org/InStock",
@@ -232,15 +241,27 @@ export default function StarMapPosterPage() {
 
                 <div className="rounded-2xl border border-white/10 bg-white/6 p-4">
                   <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-white">{printTiers.poster_unframed_16x16.label}</p>
+                    <span className="rounded-full border border-white/10 bg-white/8 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white/72 uppercase">
+                      Entry poster
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm font-semibold text-white">{unframed16Price}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-white/70">
+                    Lowest-cost physical print when you already have a 16×16 frame plan.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/6 p-4">
+                  <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-white">{printTiers.poster_unframed.label}</p>
                     <span className="rounded-full border border-white/10 bg-white/8 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white/72 uppercase">
-                      Lower total
+                      Large poster
                     </span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-white">{unframedPrice}</p>
                   <p className="mt-2 text-xs leading-relaxed text-white/70">
-                    Better if you already know the exact frame, room, or custom presentation you want to
-                    handle yourself.
+                    Larger 18×18 gallery poster if you want extra wall presence and plan to frame it yourself.
                   </p>
                 </div>
               </div>
@@ -296,6 +317,8 @@ export default function StarMapPosterPage() {
         ]}
       />
       <StickyCtaBar source="sticky-star-map-poster" />
+
+      <GoogleRatingsTrust className="mt-8" />
 
       <section className="content-visibility-auto mt-8 grid gap-4 lg:grid-cols-[1.05fr,0.95fr]">
         <div className="space-y-4 rounded-3xl border border-black/5 bg-white/90 p-6 shadow-xl shadow-black/10">
