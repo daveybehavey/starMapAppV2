@@ -12,9 +12,10 @@ import { lookupGeocodeTimezone } from "@/lib/geocodeTimezone";
 
 type LocationSearchProps = {
   onLocationChange?: () => void;
+  compactSetup?: boolean;
 };
 
-function LocationSearch({ onLocationChange }: LocationSearchProps) {
+function LocationSearch({ onLocationChange, compactSetup = false }: LocationSearchProps) {
   const { location, setLocation } = useStore(
     useShallow((state) => ({
       location: state.location,
@@ -309,22 +310,28 @@ function LocationSearch({ onLocationChange }: LocationSearchProps) {
         )}
       </div>
 
-      {isDefaultLocation && (
+      {isDefaultLocation && (compactSetup ? (
+        <p className="text-xs text-neutral-300">Choose a result to set your sky&apos;s location.</p>
+      ) : (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Using default coordinates (0, 0). Search for a city to get accurate stars.
         </div>
-      )}
+      ))}
 
-      <div className="flex items-center gap-2 text-xs text-neutral-300">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        Timezone: <span className="font-semibold text-white">{location.timezone}</span>
-      </div>
+      {(!compactSetup || !isDefaultLocation) && (
+        <div className="flex items-center gap-2 text-xs text-neutral-300">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Timezone: <span className="font-semibold text-white">{location.timezone}</span>
+        </div>
+      )}
 
       <div className="space-y-2">
         <button
           type="button"
           onClick={() => setShowExact((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-700 shadow-sm transition hover:-translate-y-[1px] hover:shadow"
+          className={compactSetup
+            ? "inline-flex min-h-11 items-center px-1 text-xs font-semibold text-neutral-200 underline decoration-white/30 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+            : "inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-700 shadow-sm transition hover:-translate-y-[1px] hover:shadow"}
           aria-pressed={showExact}
         >
           {showExact ? "Hide exact location" : "Exact location"}

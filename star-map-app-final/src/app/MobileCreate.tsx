@@ -55,7 +55,6 @@ import { hasConfirmedEditorLocation } from "@/lib/editorLocationPrefill";
 import { getSetupGuideField, scrollToSetupField } from "@/lib/setupGuide";
 
 const REVEAL_ANIMATION_MS = 900;
-const DEFAULT_TITLE_TEXT = "our night sky";
 
 interface MobileCreateProps {
   onExport: (mode: "preview" | "hd") => void | Promise<void>;
@@ -284,7 +283,9 @@ export function MobileCreate({
   }));
   const presetRailRef = useRef<HTMLDivElement>(null);
   const dateLocationRef = useRef<HTMLDivElement>(null);
-  const previewSectionRef = useRef<HTMLDivElement>(null);
+  const previewSectionRef = useRef<HTMLElement>(null);
+  const previewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusPreviewAfterRevealRef = useRef(false);
   const unlockHdRef = useRef<HTMLButtonElement>(null);
   const customizeMoreRef = useRef<HTMLButtonElement>(null);
   const lessOptionsStickyRef = useRef<HTMLButtonElement>(null);
@@ -309,20 +310,6 @@ export function MobileCreate({
   // not the name-only check — so a name-only handoff (date set, place
   // unconfirmed) guides to "place" instead of dead-ending or reading Done.
   const hasConfirmedLocation = hasConfirmedEditorLocation(location);
-  const titleText =
-    textBoxes.find((box) => box.id === "title")?.text?.trim() ??
-    textBoxes[0]?.text?.trim() ??
-    "";
-  const hasPersonalizedTitle =
-    titleText.length > 0 && titleText.toLowerCase() !== DEFAULT_TITLE_TEXT;
-  const setupSteps = [
-    { label: "Date + place", done: hasDate && hasConfirmedLocation, optional: false },
-    { label: "Personalize title", done: hasPersonalizedTitle, optional: true },
-    { label: "Preview", done: revealed, optional: false },
-  ];
-  // U07: same branches and copy as the desktop editor — a named but
-  // unconfirmed place reads "Confirm …", never "Add …", and the step chip
-  // above uses the confirmed predicate, not the name-only check.
   const previewLockedMessage = !hasDate && !hasConfirmedLocation
     ? "Add your date and place to unlock preview. Presets optional."
     : !hasDate
@@ -365,8 +352,8 @@ export function MobileCreate({
   // Reset sample-text touch flags so freshly installed preset strings can auto-sync
   // (matches clearSampleDesignLastAutoSynced in the hook).
   const applyPreset = useCallback(
-    (id: string) => {
-      hookApplyPreset(id, document.getElementById("mobile-preview"));
+    (id: string, scrollToPreview = true) => {
+      hookApplyPreset(id, scrollToPreview ? previewSectionRef.current : null);
       setSubtitleTouched(false);
       setDedicationTouched(false);
     },
@@ -455,15 +442,9 @@ export function MobileCreate({
 
   const handleStartPreset = useCallback(() => {
     setShowOccasionPresets(true);
-    presetRailRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    presetRailRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "center" });
   }, []);
-
-  const handleStartScratch = useCallback(() => {
-    setSelectedOccasion(null);
-    setCustomOccasion(false);
-    setRevealed(false);
-    dateLocationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [setCustomOccasion, setRevealed, setSelectedOccasion]);
 
   const syncSampleTextFromPickers = useCallback(
     (next: { locationName?: string; dateValue?: string }) => {
@@ -525,13 +506,23 @@ export function MobileCreate({
     [dedicationTouched, subtitleTouched, updateTextBox],
   );
 
+  useEffect(() => {
+    if (!revealed || !focusPreviewAfterRevealRef.current) return;
+    focusPreviewAfterRevealRef.current = false;
+    const heading = previewHeadingRef.current;
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
+  }, [revealed]);
+
   const applySampleMoment = useCallback(() => {
     const preset = occasionPresets.find((item) => item.id === "wedding") ?? occasionPresets[0];
     if (!preset) return;
-    applyPreset(preset.id);
+    focusPreviewAfterRevealRef.current = true;
+    applyPreset(preset.id, false);
     setRevealed(true);
     track("sample_moment_applied", { preset: preset.id });
-    dateLocationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [applyPreset, setRevealed]);
 
   const handleReveal = useCallback(() => {
@@ -545,6 +536,7 @@ export function MobileCreate({
       revealTimerRef.current = null;
     }
     revealTimerRef.current = window.setTimeout(() => {
+      focusPreviewAfterRevealRef.current = true;
       setRevealed(true);
       setIsRevealing(false);
       setRevealStageIndex(0);
@@ -555,11 +547,6 @@ export function MobileCreate({
         durationMs: Math.max(0, Date.now() - revealStartedAt),
       });
       trackFunnelStep("editor_reveal", { source: "mobile" });
-      setTimeout(() => {
-        document.getElementById("mobile-preview")?.scrollIntoView({
-          behavior: "smooth",
-        });
-      }, 100);
     }, REVEAL_ANIMATION_MS);
   }, [canReveal, isRevealing, setRevealed]);
 
@@ -698,57 +685,112 @@ export function MobileCreate({
       <div className="space-y-3">
       {/* Section 1: Header */}
       {!revealed && (
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d7b56c]">
+        <header className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d7b56c]">
             Create your star map
           </p>
-          <h2 className="text-3xl font-semibold text-white sm:text-4xl">
-            Build your map in 3 quick steps
+          <h2 className="text-2xl font-semibold leading-tight text-white">
+            Start with a date and place
           </h2>
-          <p className="text-base text-neutral-200">
-            Enter date and place, add your title, then generate a free preview.
+          <p className="text-sm leading-relaxed text-neutral-200">
+            See the sky from your moment in a free preview.
           </p>
-          <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
-            {setupSteps.map((step, index) => (
-              <span
-                key={step.label}
-                className={`rounded-full border px-3 py-1 ${
-                  step.done
-                    ? "border-emerald-300/70 bg-emerald-300/20 text-emerald-100"
-                    : "border-white/12 bg-white/8"
-                }`}
-              >
-                {step.done ? "Done" : `${index + 1}.`} {step.label}
-                {step.optional && !step.done ? " (optional)" : ""}
-              </span>
-            ))}
-          </div>
-          <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={applySampleMoment}
-              className="w-full rounded-full border border-amber-200 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-4 py-2 text-xs font-semibold text-midnight shadow-sm transition hover:-translate-y-[1px] hover:shadow-md sm:w-auto"
+              className="inline-flex min-h-11 items-center rounded-full border border-amber-100/30 bg-amber-200/10 px-3 text-xs font-semibold text-amber-100 transition hover:bg-amber-200/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
             >
               Try a sample moment
             </button>
             <button
               type="button"
               onClick={handleStartPreset}
-              className="w-full rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-[1px] hover:border-white/30 hover:bg-white/10 sm:w-auto"
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-neutral-200 underline decoration-white/30 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
             >
               Browse occasion presets
             </button>
-            <button
-              type="button"
-              onClick={handleStartScratch}
-              className="w-full rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-[1px] hover:border-white/30 hover:bg-white/10 sm:w-auto"
-            >
-              Start empty
-            </button>
           </div>
-          <p className="text-xs text-neutral-300">Need deeper control? Use “Customize more” after preview.</p>
+        </header>
+      )}
+
+      {/* Date & Location - FIRST (required input) */}
+      {!revealed && showGuidedForm && (
+        <section
+          ref={dateLocationRef}
+          className="scroll-mt-6 rounded-2xl border border-amber-100/20 bg-white/[0.06] p-4"
+        >
+          <h3 className="mb-3 text-sm font-semibold text-white">Date & Location</h3>
+          <div className="space-y-4">
+            <DateTimeControls dateTime={dateTime} onChange={handleDateTimeChange} timezone={location.timezone} />
+            <LocationSearch onLocationChange={handleLocationChange} compactSetup />
+          </div>
+        </section>
+      )}
+
+      {/* Your Message + Generate Button */}
+      {!revealed && showGuidedForm && (
+        <div className="space-y-3">
+          <section className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-amber-300">✎</span>
+              <h3 className="text-xs font-semibold text-white">Your Message <span className="font-normal text-neutral-300">(optional)</span></h3>
+            </div>
+            <div className="space-y-3">
+              <p className="text-[11px] text-neutral-400">Up to 240 characters per line.</p>
+              {visibleTextBoxes.map((box) => (
+                <div key={box.id} className="space-y-2">
+                  <label htmlFor={`mobile-message-text-${box.id}`} className="text-sm font-medium text-white">
+                    {box.label}
+                  </label>
+                  <input
+                    id={`mobile-message-text-${box.id}`}
+                    type="text"
+                    maxLength={TEXT_BOX_MAX_TEXT_LENGTH}
+                    value={box.text}
+                    onChange={(e) => handleTextBoxTextChange(box.id, e.target.value)}
+                    className="min-h-11 w-full rounded-md border border-white/15 bg-white/10 px-3 py-2 text-sm text-white shadow-inner shadow-black/20 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-200/40"
+                    placeholder={`Enter ${box.label.toLowerCase()}...`}
+                  />
+                  {textOverflowBoxIds.has(box.id) && <TextFitOverflowWarning />}
+                </div>
+              ))}
+            </div>
+          </section>
+          <button
+            type="button"
+            onClick={handleRevealButtonPress}
+            disabled={isRevealing}
+            aria-label={
+              isRevealing
+                ? "Revealing your sky"
+                : canReveal
+                  ? "Generate preview"
+                  : previewUnlockButtonLabel
+            }
+            className={`inline-flex w-full items-center justify-center gap-2 min-h-12 rounded-full px-4 py-3 text-sm font-semibold text-midnight shadow-sm transition hover:-translate-y-[1px] hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-[#0b1a30] ${
+              canReveal && !isRevealing
+                ? "bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400"
+                : "border border-white/20 bg-white/10 !text-white shadow-none"
+            }`}
+          >
+            {isRevealing ? "Revealing your sky..." : canReveal ? "Generate preview" : previewUnlockButtonLabel}
+          </button>
+          <div className="text-xs text-neutral-400">
+            <p>
+              {isRevealing
+                ? revealStage.description
+                : canReveal
+                  ? previewReadyMessage
+                  : previewLockedMessage}
+            </p>
+            <p className="text-[11px] text-neutral-500">
+              {canReveal ? "Free preview, HD optional." : "Free preview, HD optional after you add date + place."}
+            </p>
+          </div>
         </div>
       )}
+
 
       {/* Section 2: Occasion Presets */}
       {showSetupPanels && (
@@ -816,20 +858,6 @@ export function MobileCreate({
               Keep this hidden if you already know the exact date and location.
             </p>
           )}
-        </section>
-      )}
-
-      {/* Date & Location - FIRST (required input) */}
-      {!revealed && showGuidedForm && (
-        <section
-          ref={dateLocationRef}
-          className="rounded-xl border border-white/10 bg-white/5 p-3"
-        >
-          <h3 className="text-xs font-semibold text-white mb-2">Date & Location</h3>
-          <div className="space-y-2">
-            <LocationSearch onLocationChange={handleLocationChange} />
-            <DateTimeControls dateTime={dateTime} onChange={handleDateTimeChange} timezone={location.timezone} />
-          </div>
         </section>
       )}
 
@@ -987,68 +1015,6 @@ export function MobileCreate({
         </section>
       )}
 
-      {/* Your Message + Generate Button */}
-      {!revealed && showGuidedForm && (
-        <div className="space-y-3">
-          <section className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="text-amber-300">✎</span>
-              <h3 className="text-xs font-semibold text-white">Your Message</h3>
-            </div>
-            <div className="space-y-3">
-              <p className="text-[11px] text-neutral-400">Up to 240 characters per line.</p>
-              {visibleTextBoxes.map((box) => (
-                <div key={box.id} className="space-y-2">
-                  <label htmlFor={`mobile-message-text-${box.id}`} className="text-sm font-medium text-white">
-                    {box.label}
-                  </label>
-                  <input
-                    id={`mobile-message-text-${box.id}`}
-                    type="text"
-                    maxLength={TEXT_BOX_MAX_TEXT_LENGTH}
-                    value={box.text}
-                    onChange={(e) => handleTextBoxTextChange(box.id, e.target.value)}
-                    className="h-10 w-full rounded-md border border-white/15 bg-white/10 px-3 py-2 text-sm text-white shadow-inner shadow-black/20 outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-200/40"
-                    placeholder={`Enter ${box.label.toLowerCase()}...`}
-                  />
-                  {textOverflowBoxIds.has(box.id) && <TextFitOverflowWarning />}
-                </div>
-              ))}
-            </div>
-          </section>
-          <button
-            type="button"
-            onClick={handleRevealButtonPress}
-            disabled={isRevealing}
-            aria-label={
-              isRevealing
-                ? "Revealing your sky"
-                : canReveal
-                  ? "Generate preview"
-                  : previewUnlockButtonLabel
-            }
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-midnight shadow-lg shadow-amber-200 transition hover:-translate-y-[1px] hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-[#0b1a30] ${
-              canReveal && !isRevealing
-                ? "bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400"
-                : "bg-neutral-400/60 text-neutral-700 shadow-none"
-            }`}
-          >
-            {isRevealing ? "Revealing your sky..." : canReveal ? "Generate preview" : previewUnlockButtonLabel}
-          </button>
-          <div className="text-xs text-neutral-400">
-            <p>
-              {isRevealing
-                ? revealStage.description
-                : canReveal
-                  ? previewReadyMessage
-                  : previewLockedMessage}
-            </p>
-            <p className="text-[11px] text-neutral-500">
-              {canReveal ? "Free preview, HD optional." : "Free preview, HD optional after you add date + place."}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Section 4: Drawer with Secondary Controls */}
       {showEditor && (
@@ -1511,10 +1477,10 @@ export function MobileCreate({
       )}
 
       {/* Section 5: Preview */}
-      <section ref={previewSectionRef} id="mobile-preview" className="space-y-3">
+      <section ref={previewSectionRef} id="mobile-preview" aria-labelledby="mobile-preview-heading" className="space-y-3">
         <div className="rounded-xl border border-white/10 bg-[#0b0f24]/90 p-3 shadow-xl shadow-black/30">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-lg font-semibold text-white">Preview</h3>
+            <h3 id="mobile-preview-heading" ref={previewHeadingRef} tabIndex={-1} className="scroll-mt-16 rounded-sm text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">{revealed ? "Your star map preview" : "Preview"}</h3>
             {revealed && (
               <div className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
                 {styles.find((s) => s.id === selectedStyle)?.name ?? "Style"}
@@ -1886,7 +1852,7 @@ export function MobileCreate({
                 aria-expanded={showEditor ? "true" : "false"}
                 data-testid="mobile-customize-more"
                 data-cta-priority="secondary"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-[1px] hover:bg-white/15 hover:shadow active:scale-95"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-[1px] hover:bg-white/15 hover:shadow active:scale-95"
               >
                 {showEditor ? "Less options" : "Customize more"}
               </button>
