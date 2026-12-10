@@ -187,6 +187,17 @@
   margin-block-start: 1.25rem;
   padding-block-start: 0.85rem;
 }
+.posterPrices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  border-block-start: 1px solid #455069;
+  padding-block-start: 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.posterPrices dt { color: #d7deeb; }
+.posterPrices dd { color: #fff7e5; font-weight: 650; margin-block-start: 0.2rem; }
 .posterOffers {
   border-block-start: 1px solid #455069;
   margin-block-start: var(--lux-inset);

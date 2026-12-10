@@ -171,6 +171,17 @@ export default function StarMapPosterPage() {
                 See 16×16 unframed route
               </Link>
             </div>
+            <dl className={luxury.posterPrices}>
+              {[
+                { title: "Framed starts at", value: framedPrice },
+                { title: "Unframed 16×16 starts at", value: unframed16Price, },
+              ].map(({ title, value }) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
             {showSecondCopyOffer ? <SecondCopyOfferNote className="text-white/75" /> : null}
           </header>
           <figure className={luxury.commerceArt}>
