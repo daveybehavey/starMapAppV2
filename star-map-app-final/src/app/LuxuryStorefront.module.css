@@ -179,7 +179,7 @@
 }
 .artImage {
   object-fit: cover;
-  object-position: center 42%;
+  object-position: center;
 }
 .cardVisual { background: #efe9dc; }
 .shopReviews {
@@ -225,30 +225,48 @@
     min-height: 0;
   }
   .home::before { content: none; }
+  .home :global(.hero-plan__inner),
+  .home :global(.hero-plan__copy) {
+    display: contents;
+  }
+  .home :global(.hero-plan__copy) > * {
+    margin-inline: 1.1rem;
+  }
+  .home :global(.hero-plan__eyebrow) { margin-block-start: 1.6rem; }
+  .home :global(.hero-plan__subhead) { margin-block-start: 0.65rem; }
+  .home :global(.hero-plan__cta-row) {
+    justify-content: flex-start;
+    margin-block: 0.7rem 0.75rem;
+  }
+  .home :global(.hero-plan__cta) { width: auto; }
   .home :global(.hero-plan__media) {
     position: relative;
+    flex: none;
+    width: 100%;
     inset: auto;
     order: 1;
     aspect-ratio: 390 / 255;
   }
-  .home :global(.hero-plan__bg-img) { object-position: center 77%; }
-  .home :global(.hero-plan__inner) {
-    min-height: 0;
-    padding: 1.6rem 1.1rem 0.9rem;
-    width: 100%;
+  .home :global(.hero-plan__bg-img) {
+    position: absolute;
+    inset: 0;
+    object-position: center 84%;
   }
-  .home :global(.hero-plan__copy) { text-align: left; margin: 0; max-width: 100%; }
-  .home :global(.hero-plan__subhead) { margin: 0.65rem 0 0; }
-  .home :global(.hero-plan__cta-row),
-  .homeReviews { justify-content: flex-start; }
-  .home :global(.hero-plan__cta-row) { margin-top: 0.7rem; }
-  .home :global(.hero-plan__cta) { width: auto; }
-  .home :global(.hero-plan__cta-note) { margin-top: 0.5rem; }
-  .home :global(.hero-plan__value-props) { margin-top: 0.75rem; }
+  .homeReviews,
+  .home :global(.hero-plan__cta-note),
+  .home :global(.hero-plan__value-props) {
+    order: 2;
+  }
+  .homeReviews {
+    justify-content: flex-start;
+    margin-block-start: 0.85rem;
+  }
+  .home :global(.hero-plan__cta-note) { margin-block-start: 0.5rem; }
+  .home :global(.hero-plan__value-props) { margin-block: 0.75rem 0.9rem; }
   .home :global(.hero-plan__trust) {
     position: relative;
     inset: auto;
-    order: 2;
+    order: 3;
   }
 }
 @media (prefers-reduced-motion: reduce) {
