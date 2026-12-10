@@ -64,5 +64,11 @@ jobs:
           DEPLOY_SKIP_COMPETING: "1"
         run: npm run deploy:inner
 
-      - name: Live critical smoke
-        run: npm run qa:live-critical
+      # GET-only release checks; the separate commerce smoke creates production
+      # maps and Stripe sessions and requires its own explicit authorization.
+      - name: Read-only live route smoke
+        run: |
+          for route in / /sitemap.xml /llms.txt /star-map-for /gifts/wedding-star-map; do
+            curl --fail --silent --show-error --max-time 20 --output /dev/null "https://starmapco.com${route}" || exit 1
+          done
+          echo 'GET route reachability passed; exact deployed SHA and release-specific UI/content acceptance remain separate required gates.'

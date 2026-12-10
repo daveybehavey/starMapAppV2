@@ -420,14 +420,14 @@ test("deploy-production retains workflow_dispatch and gains workflow_call with s
   assert.match(yaml, /ref:\s*\$\{\{\s*inputs\.ref\s*\}\}/);
 });
 
-test("reusable deploy workflow still runs checkout → npm ci → unit → Cloudflare → qa:live-critical only", () => {
+test("reusable deploy workflow still runs checkout → npm ci → unit → Cloudflare → GET-only smoke", () => {
   const yaml = read(DEPLOY_WORKFLOW);
   const stepOrder = [
     /uses:\s*actions\/checkout@v4/,
     /run:\s*npm ci/,
     /run:\s*npm run test:unit/,
     /run:\s*npm run deploy:inner/,
-    /run:\s*npm run qa:live-critical/,
+    /name:\s*Read-only live route smoke/,
   ];
   let cursor = 0;
   for (const re of stepOrder) {
@@ -435,6 +435,11 @@ test("reusable deploy workflow still runs checkout → npm ci → unit → Cloud
     assert.ok(idx >= 0, `missing step ${re}`);
     cursor += idx + 1;
   }
+  const smoke = yaml.slice(yaml.indexOf("- name: Read-only live route smoke"));
+  assert.match(smoke, /for route in \/ \/sitemap\.xml \/llms\.txt \/star-map-for \/gifts\/wedding-star-map; do/);
+  assert.match(smoke, /curl --fail --silent --show-error --max-time 20 --output \/dev\/null "https:\/\/starmapco\.com\$\{route\}" \|\| exit 1/);
+  assert.doesNotMatch(smoke, /(?:--request|-X)\s+(?:POST|PUT|PATCH|DELETE)|--data|--form/);
+  assert.doesNotMatch(yaml, /run:\s*npm run qa:live-critical/);
   assert.match(yaml, /concurrency:\s*\n\s*group:\s*deploy-production/);
   assert.match(yaml, /cancel-in-progress:\s*false/);
   assert.doesNotMatch(yaml, /qa:live-print-conversion/);
@@ -525,7 +530,7 @@ test("deploy-production Cloudflare step exports key/email secrets directly and n
   assert.doesNotMatch(yaml, /echo\s+.*CLOUDFLARE_API_(TOKEN|KEY)|printenv\s+CLOUDFLARE_API_(TOKEN|KEY)/i);
   assert.doesNotMatch(deployStep, /CLOUDFLARE_API_(TOKEN|KEY|EMAIL):\s*['"]?[A-Za-z0-9._-]{8,}/);
 
-  assert.match(yaml, /run:\s*npm run qa:live-critical/);
+  assert.match(yaml, /name:\s*Read-only live route smoke/);
   assert.doesNotMatch(yaml, /qa:live-print-conversion/);
 });
 
