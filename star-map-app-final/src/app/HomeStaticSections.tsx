@@ -192,11 +192,10 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
   return (
     <>
       <section className="content-visibility-auto mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-semibold text-white sm:text-3xl">A night sky print for a date you love</h2>
+        <h2 className="text-2xl font-semibold text-white sm:text-3xl">Give them the sky from a date they’ll remember</h2>
         <p className="mt-3 text-base text-neutral-200">
-          Make an anniversary night sky print from your wedding date, mark a birthday, or create a
-          baby star map gift using the birth date and place. Add a name or a dedication to make the
-          moment yours.
+          The night of your first date. The day they were born. The evening they said yes. Start with
+          the date and place, then add a name, a dedication, or the words you still remember.
         </p>
         <p className="mt-3 text-base text-neutral-200">
           Want to trace the star patterns from that night? Explore a{" "}
@@ -208,6 +207,12 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
           </Link>{" "}
           with constellation lines and labels.
         </p>
+        <p className="mt-4 text-sm text-neutral-200">
+          <Link href="#preview" className="inline-flex min-h-11 items-center rounded-full border border-amber-200/60 px-4 font-semibold text-amber-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+            Preview your sky free
+          </Link>{" "}
+          <span className="block pt-2 sm:ml-2 sm:inline sm:pt-0">Choose a format once the details look right.</span>
+        </p>
       </section>
 
       <HomeOfferStack priceLabels={priceLabels} printLabels={printLabels} />
@@ -215,7 +220,7 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
       <section className="content-visibility-auto mx-auto w-full max-w-4xl px-4 pt-6 sm:px-6 lg:px-8">
         <GiftFormatLadder
           sourcePrefix="home-ladder"
-          heading="Pick your gift format"
+          heading="One sky, different ways to keep it"
           intro={getGiftLadderIntro()}
           includeCanvas
           className="shadow-2xl shadow-black/20"
@@ -280,8 +285,8 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
 
       <section className="content-visibility-auto mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
         <PurchaseTrustPanel
-          heading="What happens when you pay"
-          intro="The free preview stays available until you are ready. Pay only when the design looks right, then choose how you want it delivered."
+          heading="Check the details before you order"
+          intro="Check the date, place, and dedication in your free preview. Choose your format and review delivery details before paying."
           leftTitle="Checkout and access"
           leftPoints={[
             "Secure Stripe checkout on every order",
@@ -300,8 +305,8 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
           guideLabel="See the print and frame guide"
         />
         <WhatYouReceiveModule
-          heading="Exactly what you receive"
-          intro="This is the handoff from free preview to final purchase, so there is no ambiguity around files, print quality, or timing."
+          heading="What comes with your map"
+          intro="The design you preview is the one you keep, whether you choose a print or a digital file."
           items={[
             {
               title: "The same map you approved in preview",
@@ -314,7 +319,7 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
                 "Paid digital exports are high resolution and ready for local poster printing or framing.",
             },
             {
-              title: "Physical checkout when you want it",
+              title: "Framed or unframed, from the same design",
               detail: "Choose unframed or framed print from the same design without rebuilding your map.",
             },
             {
@@ -324,8 +329,8 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
           ]}
         />
         <RevenueTrustModule
-          heading="Remove the last-minute hesitation"
-          intro="Before checkout: confidence in the file, clarity on print delivery, and support if anything goes wrong."
+          heading="Know what to expect before you order"
+          intro="See print and delivery details before you pay, and find help if something isn’t right."
         />
       </section>
 
@@ -334,7 +339,7 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
       <section className="content-visibility-auto mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="rounded-3xl border border-white/12 bg-white/5 px-5 py-4 text-center text-neutral-200 shadow-sm shadow-black/20 sm:px-6">
           <p className="text-xs font-semibold tracking-[0.25em] text-amber-300 uppercase">
-            Delivery now available
+            The same sky in every format
           </p>
           <p className="mt-2 text-sm sm:text-base">
             Preview first, then choose gift-ready framed print<span data-digital-offer>,</span>
@@ -358,11 +363,10 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
               What your map could look like
             </p>
             <h2 className="text-3xl font-semibold text-white max-[374px]:text-[1.65rem] sm:text-4xl">
-              See the render and the framed finish before you start
+              Picture it on their wall
             </h2>
             <p className="max-w-3xl text-base text-neutral-200 sm:text-lg">
-              A mix of fresh renders and real product mockups, so buyers can judge both the on-screen
-              design and the physical gift before checkout.
+              Explore example star maps and product mockups to see how the same sky looks in print or on screen.
             </p>
           </div>
           <div className="stagger-children visible grid grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-4 md:gap-5 lg:gap-6 xl:grid-cols-4">
@@ -371,7 +375,7 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
                 imageSrc: proofImages.framed,
                 occasion: "Framed print",
                 renderMode: "Mockup",
-                caption: "Generated from the same artwork buyers preview before checkout",
+                caption: "A framed print mockup showing how the map could look on a wall",
                 badge: "FRAMED",
                 aspectClass: "aspect-[4/3]",
               },
@@ -379,7 +383,7 @@ export default function HomeStaticSections({ priceLabels, promoStatus, promoCode
                 imageSrc: proofImages.unframed,
                 occasion: "Unframed poster",
                 renderMode: "Mockup",
-                caption: "Lower-cost physical option with the same star map artwork",
+                caption: "The same map as an unframed poster, ready for a frame you choose",
                 badge: "POSTER",
                 aspectClass: "aspect-square",
               },

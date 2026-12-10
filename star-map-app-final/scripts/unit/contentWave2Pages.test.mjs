@@ -36,15 +36,17 @@ test("wave-2 money pages exist without hardcoded dollar prices", () => {
   }
 });
 
-test("new-baby page reuses existing site buyer phrases", () => {
+test("new-baby page pairs occasion-specific wording with a free preview", () => {
   const source = readSrc(NEW_BABY);
   assert.match(source, /The sky on the night they arrived/);
   assert.match(source, /A nursery keepsake that grows with them/);
   assert.match(source, /A keepsake they grow into, not out of/);
-  assert.match(source, /A new baby star map for their first chapter/);
+  assert.match(source, /Their very first sky/);
+  assert.match(source, /Set their name beside a map of the sky over their birthplace/);
+  assert.match(source, /No account or payment to see your map/);
   assert.match(source, /Remember the day their world began/);
   assert.match(source, /the sky on the day someone was born is truly one of a kind/);
-  assert.match(source, /Make a moment into a keepsake/);
+  assert.match(source, /Check the spelling in the free preview/);
   assert.match(source, /captures the sky exactly as it appeared when they arrived/);
 });
 

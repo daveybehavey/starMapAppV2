@@ -25,7 +25,6 @@ import {
 import {
   buildFramedHdCheckoutHref,
   buildStandardGiftPreviewIntents,
-  getFramedHdEditorOpenDescription,
   getFramedHdGiftCtaLine,
   getGiftLadderIntro,
 } from "@/lib/moneyPageGiftCheckout";
@@ -157,62 +156,26 @@ export default function AnniversaryPage() {
     <main className="mx-auto max-w-4xl px-4 pt-10 pb-12 sm:pt-14">
       <header className="space-y-3 text-center">
         <Breadcrumbs items={breadcrumbs} className="flex justify-center" />
-        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">StarMapCo</p>
+        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">The date you still tell people about</p>
         <h1 className="text-3xl font-bold text-white sm:text-4xl">Personalized Anniversary Star Map Gift</h1>
-        <p className="text-sm text-neutral-200 sm:text-base">
-          An anniversary sky map keeps the stars from your special date at the heart of the gift, set to
-          your date, time and city. Preview free with no account, then choose HD, print or framed.
+        <p className="mx-auto max-w-lg text-sm text-neutral-200 sm:text-base">
+          The night you met. The evening you said yes. Choose the date and place you still talk about, and make a star map of the sky you shared.
         </p>
-        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-semibold text-amber-100/90">
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Framed print
-          </span>
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Unframed print
-          </span>
-          <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1">
-            HD digital delivery
-          </span>
+        <div className="space-y-2 pt-2">
+          <Link
+            href="/editor?mode=quick&source=anniversary-hero-preview"
+            className="text-midnight inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-5 py-3 text-sm font-semibold transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          >
+            Start free preview
+          </Link>
+          <p className="text-sm text-neutral-200">No account or payment to see your map.</p>
         </div>
-        <ul className="mx-auto flex max-w-sm flex-col gap-1.5 text-left text-sm text-white/85 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Free preview — no payment required
-          </li>
-          <li className="hidden items-center gap-1.5 text-white/35 sm:flex" aria-hidden="true">
-            ·
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Secure Stripe checkout
-          </li>
-          <li className="hidden items-center gap-1.5 text-white/35 sm:flex" aria-hidden="true">
-            ·
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Same design unlocks framed, unframed, or HD
-          </li>
-        </ul>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href={framedHdHref}
-            className="text-midnight focus:ring-gold inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-5 py-3 text-sm font-semibold shadow-lg shadow-amber-200 transition hover:-translate-y-[1px] hover:shadow-xl focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent focus:outline-none"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#f1c27d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
           >
             Preview framed + HD gift
-          </Link>
-          <Link
-            href="/editor?mode=quick&source=anniversary-hero-preview"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#f1c27d] bg-transparent px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus:ring-2 focus:ring-amber-200 focus:ring-offset-2 focus:ring-offset-transparent focus:outline-none"
-          >
-            Start free preview
           </Link>
           <Link
             href={buildPrintEditorCheckoutHref({
@@ -225,6 +188,7 @@ export default function AnniversaryPage() {
           </Link>
           <InstantHdHeroExtras source="anniversary-hero-instant" showFunnelLink={false} />
         </div>
+        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
         <InstantHdHeroExtras source="anniversary-hero-instant" showButton={false} />
         <p className="text-xs text-neutral-300 sm:text-sm">Framed + HD bundle: {bundlePriceLine}</p>
         <p className="text-xs text-neutral-300 sm:text-sm">
@@ -250,7 +214,7 @@ export default function AnniversaryPage() {
       <PreviewStartForm
         source="anniversary"
         title="Start your anniversary preview"
-        description={getFramedHdEditorOpenDescription(bundlePriceLine)}
+        description="Enter your date and place to see the stars overhead. Add both names or a line only the two of you would recognize. Then decide how to keep it."
         intentOptions={previewIntents}
       />
       <StickyCtaBar
@@ -268,11 +232,8 @@ export default function AnniversaryPage() {
       <OccasionStorySection
         heading="The night you keep coming back to"
         paragraphs={[
-          "Every couple has a night they come back to. Maybe it was the first date that ran three hours past closing time, the walk home after the proposal, or the evening you signed the lease on a too-small first apartment. The stars above you that night were in one exact arrangement, and they will never sit quite that way over that spot again. An anniversary star map captures that arrangement and turns it into something you can hang on the wall.",
-          "With StarMapCo you enter a date, a time if you know it, and a place. The map is calculated for that moment, then set in a design you choose, with a title and a short line of text such as your names or the words you said that night. The result is not a generic constellation poster; it is the sky that belonged to the two of you.",
-          "Anniversaries reward thought more than price. A star map says you remembered the date, you remembered where you were, and you wanted the memory to outlast the dinner reservation. It works for a first anniversary as easily as a fortieth, and it pairs naturally with a handwritten card.",
-          "Start with the free preview. There is no account to create and nothing to pay to see your map. Adjust the title, try a warm parchment style like our Heirloom design or a deep navy look, and only decide on a format once it feels right. You can choose an HD digital file to print yourself, an unframed print, or a framed print that arrives ready to give.",
-          "If the anniversary is close, the digital option means you can still give something personal tonight. If you have a little time, a framed print turns the moment into a piece for the living room or bedroom that you will both walk past every day.",
+          "Start with the detail only you two would remember: the restaurant that was closing, the rain after the proposal, or the first key you shared. That story gives your map its title.",
+          "Use the local time if you know it. Try your wording beside the date and place in the free preview, then choose a framed print, an unframed poster, or an HD file to print yourself.",
         ]}
         ctaHref="/editor?mode=quick&source=occasion-anniversary-story-preview&utm_source=site&utm_medium=landing&utm_campaign=anniversary_story"
         ctaLabel="Start free preview"
