@@ -3,7 +3,7 @@
  * place-based. The Date/Time fields display and edit the wall-clock time
  * AT THE PLACE (location.timezone), combining resolves in the place's
  * timezone, an emptied mobile date field restores the stored date at
- * blur, and the mobile checklist/unlock copy use the confirmed-place
+ * blur, and the mobile preview guide/unlock copy use the confirmed-place
  * predicate like the desktop editor.
  *
  * Behaviour tests run against the real libs; component wiring is pinned
@@ -211,10 +211,10 @@ test("P2-B regression: Paris just-after-midnight fields never carry hour 24; a d
   assert.equal(edited, "2019-07-14T22:30:00.000Z"); // 00:30 CEST on Jul 15 = 22:30Z on Jul 14
 });
 
-test("U07: mobile checklist and unlock copy use the confirmed-place predicate, matching desktop", () => {
+test("U07: mobile preview guide and unlock copy use the confirmed-place predicate, matching desktop", () => {
   const mobile = readSrc("app/MobileCreate.tsx");
-  assert.match(mobile, /label: "Date \+ place", done: hasDate && hasConfirmedLocation/);
-  assert.doesNotMatch(mobile, /done: hasDate && hasLocation/);
+  assert.match(mobile, /const hasConfirmedLocation = hasConfirmedEditorLocation\(location\)/);
+  assert.match(mobile, /getSetupGuideField\(\{ hasDate, hasPlace: hasConfirmedLocation \}\)/);
   assert.match(mobile, /"Confirm your place to unlock preview"/);
   assert.match(mobile, /"Confirm your place from suggestions to unlock preview\. Presets optional\."/);
   // The first branch keys off the confirmed predicate too, like desktop.
