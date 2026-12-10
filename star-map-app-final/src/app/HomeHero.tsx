@@ -1,3 +1,4 @@
+import luxury from "./LuxuryStorefront.module.css";
 import GoogleRatingsTrust from "@/components/GoogleRatingsTrust";
 import HeroEditorDeferred from "@/components/HeroEditorDeferred";
 import { getPrintProductionReviewTrustPoint, isPrintfulAutoConfirmEnabled } from "@/lib/printCheckoutConfig";
@@ -84,7 +85,7 @@ export default function HomeHero() {
   return (
     <>
       <HomeHeroTracker />
-      <section className="hero-plan" aria-labelledby="home-hero-heading">
+      <section className={"hero-plan " + luxury.home} aria-labelledby="home-hero-heading">
         <div className="hero-plan__media" aria-hidden="true">
           <picture>
             <source media="(min-width: 1024px)" srcSet="/textures/star-map-hero/desktop.webp" />
@@ -138,7 +139,7 @@ export default function HomeHero() {
             </div>
             <GoogleRatingsTrust
               variant="strip"
-              className="mt-4 rounded-2xl bg-[#f7f1e3] px-4 py-2.5 shadow-lg"
+              className={luxury.homeReviews}
             />
             <p className="hero-plan__cta-note">
               Or{" "}
