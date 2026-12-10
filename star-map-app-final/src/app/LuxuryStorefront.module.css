@@ -7,7 +7,12 @@
   --lux-gold: #f0cb77;
   --lux-body: system-ui, -apple-system, "Segoe UI", sans-serif;
   --lux-radius: 0.75rem;
+  --lux-focus: #203659;
   --lux-inset: clamp(1.125rem, 4vw, 3.25rem);
+}
+.home,
+.posterFrame {
+  --lux-focus: #fff7e5;
 }
 .home :global(.hero-plan__headline) {
   font-size: clamp(2.15rem, 5vw, 4.05rem);
@@ -141,7 +146,7 @@
 .primary:focus-visible,
 .secondary:focus-visible,
 .home :global(.hero-plan__cta):focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--lux-focus);
   outline-offset: 3px;
 }
 .priceLine,
