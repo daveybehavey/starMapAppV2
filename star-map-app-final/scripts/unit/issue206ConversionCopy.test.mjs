@@ -1161,7 +1161,7 @@ test("homepage trust intro no longer generalizes buyer frequency", () => {
   assert.doesNotMatch(source, BUYER_FREQUENCY_PATTERN);
   assert.match(
     source,
-    /Before checkout: confidence in the file, clarity on print delivery, and support if anything goes wrong/
+    /See print and delivery details before you pay, and find help if something isn’t right/
   );
 });
 
