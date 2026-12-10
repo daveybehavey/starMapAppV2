@@ -20,26 +20,28 @@ function readSrc(relPath) {
 
 register("./tsResolveHook.mjs", pathToFileURL(path.dirname(fileURLToPath(import.meta.url)) + "/"));
 
-test("F6: sitemap lists the self-canonical /personalized-star-map and keeps /best-personalized-star-map-gift", async () => {
-  // Premise corrected 2026-11-02 (S95-7): this test originally asserted
-  // /personalized-star-map 308-redirects and must stay out of the sitemap.
-  // At c79cc613 no redirect for it exists in next.config.mjs, middleware,
-  // _redirects, or wrangler.toml; the page declares a self-canonical and
-  // production serves it with HTTP 200. It is a self-canonical indexable
-  // commercial page, so the sitemap lists it alongside the distinct
-  // /best-personalized-star-map-gift page.
+test("F6: sitemap lists the self-canonical /personalized-star-map and omits its retired redirect", async () => {
   const { buildSitemapEntries } = await import(
     pathToFileURL(path.join(ROOT, "src/lib/buildSitemapEntries.ts")).href
   );
   const entries = buildSitemapEntries({ baseUrl: "https://starmapco.com", blogPosts: [] });
-  const urls = entries.map((entry) => entry.url);
-  assert.ok(
-    urls.some((url) => url.endsWith("/personalized-star-map")),
-    "sitemap must list the self-canonical /personalized-star-map"
+  const paths = entries.map(({ url }) => new URL(url).pathname);
+  assert.equal(
+    paths.filter((path) => path === "/personalized-star-map").length,
+    1,
+    "sitemap must list the self-canonical /personalized-star-map exactly once"
   );
   assert.ok(
-    urls.some((url) => url.endsWith("/best-personalized-star-map-gift")),
-    "sitemap keeps /best-personalized-star-map-gift"
+    !paths.includes("/best-personalized-star-map-gift"),
+    "sitemap omits the 308 redirect confirmed in issue #270"
+  );
+  assert.match(
+    readSrc("src/app/best-personalized-star-map-gift/page.tsx"),
+    /permanentRedirect\("\/personalized-star-map"\)/
+  );
+  assert.match(
+    readSrc("src/app/personalized-star-map/page.tsx"),
+    /canonical:\s*.\$\{siteUrl\}\/personalized-star-map/
   );
 });
 
