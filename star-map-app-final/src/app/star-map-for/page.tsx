@@ -5,6 +5,7 @@ import DeliveryFormatModule from "@/components/DeliveryFormatModule";
 import PreviewStartForm from "@/components/PreviewStartForm";
 import PurchaseTrustPanel from "@/components/PurchaseTrustPanel";
 import { seoOccasions } from "@/data/seoOccasions";
+import { OCCASION_GIFT_GUIDES } from "@/lib/occasionGiftGuides";
 import { isIndexableOccasionSlug, resolveOccasionIntentPath } from "@/data/seoIndexing";
 import {
   getFramedHdBundlePriceLine,
@@ -186,6 +187,32 @@ export default function StarMapForOccasionsPage() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section
+        aria-labelledby="occasion-guides-title"
+        className="content-visibility-auto mt-8 rounded-3xl border border-black/5 bg-white/90 p-6 shadow-xl shadow-black/10"
+      >
+        <h2 id="occasion-guides-title" className="text-midnight text-xl font-semibold">
+          Plan a star map gift
+        </h2>
+        <p className="mt-2 text-sm text-neutral-700 sm:text-base">
+          Not sure which date or dedication to choose? Start with a guide.
+        </p>
+        <ul className="mt-3 divide-y divide-neutral-200">
+          {OCCASION_GIFT_GUIDES.map(({ href, label, summary }) => (
+            <li key={href} className="grid items-center gap-1 py-2 sm:grid-cols-2 sm:gap-4">
+              <Link
+                href={href}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center justify-self-start rounded-sm text-sm font-semibold text-amber-900 underline underline-offset-4 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-800"
+              >
+                {label}
+              </Link>
+              <p className="text-sm text-neutral-700">{summary}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <GiftFormatLadder
