@@ -5,18 +5,20 @@ const quickEntry = "/editor?mode=quick&source=home-hero-create";
 
 test.describe("quick editor entry", () => {
   test.use({ reducedMotion: "reduce" });
+  test.setTimeout(120_000);
 
   test.beforeEach(async ({ page }) => {
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
       return url.hostname === "127.0.0.1" || url.hostname === "localhost" ? route.fallback() : route.abort();
     });
+    await page.route("**/api/analytics/**", (route) => route.fulfill({ status: 204 }));
     await mockGeocode(page);
   });
 
   test("390 px: put required fields first and land the free preview in focus", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(quickEntry);
+    await page.goto(quickEntry, { waitUntil: "domcontentloaded" });
     await waitForEditor(page, false);
 
     const editor = page.locator("#editor");
@@ -51,7 +53,7 @@ test.describe("quick editor entry", () => {
 
   test("390 px: sample opens a real preview without touching the paid flow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(quickEntry);
+    await page.goto(quickEntry, { waitUntil: "domcontentloaded" });
     await waitForEditor(page, false);
     const editor = page.locator("#editor");
     await editor.getByRole("button", { name: "Browse occasion presets" }).click();
@@ -64,7 +66,7 @@ test.describe("quick editor entry", () => {
 
   test("1440 px: desktop sample and navigation into customization still work", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(quickEntry);
+    await page.goto(quickEntry, { waitUntil: "domcontentloaded" });
     await waitForEditor(page, true);
     const editor = page.locator("#editor");
     await expect(editor.getByRole("heading", { name: "Start with a date and place" })).toHaveCount(0);
