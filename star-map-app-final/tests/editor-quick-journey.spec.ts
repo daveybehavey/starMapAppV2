@@ -73,7 +73,7 @@ test.describe("quick editor entry", () => {
     await editor.getByRole("button", { name: /Try a sample moment/i }).first().click();
     await waitForMapCanvasReady(page);
     await editor.getByRole("button", { name: "Customize more", exact: true }).first().click();
-    await expect(editor.getByRole("button", { name: "Less options", exact: true }).first()).toBeVisible();
+    await expect(editor.getByRole("heading", { name: "Text Styling", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   });
 });
