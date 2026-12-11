@@ -25,7 +25,6 @@ import {
 import {
   buildFramedHdCheckoutHref,
   buildStandardGiftPreviewIntents,
-  getFramedHdEditorOpenDescription,
   getFramedHdGiftCtaLine,
   getGiftLadderIntro,
 } from "@/lib/moneyPageGiftCheckout";
@@ -149,63 +148,26 @@ export default function NewBabyPage() {
       <LandingViewTracker source="occasion-new-baby" />
       <header className="space-y-3 text-center">
         <Breadcrumbs items={breadcrumbs} className="flex justify-center" />
-        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">StarMapCo</p>
+        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">Their very first sky</p>
         <h1 className="text-3xl font-bold text-white sm:text-4xl">New Baby Star Map Gift</h1>
-        <p className="text-sm text-neutral-200 sm:text-base">
-          A new baby star map for their first chapter — the sky on the night they arrived, with their name,
-          date and city. A nursery keepsake that grows with them. Preview free, no account, then choose
-          framed print, poster, or HD digital.
+        <p className="mx-auto max-w-lg text-sm text-neutral-200 sm:text-base">
+          Remember the day they arrived, not just the numbers on the birth announcement. Set their name beside a map of the sky over their birthplace.
         </p>
-        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-semibold text-amber-100/90">
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Framed print
-          </span>
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Unframed print
-          </span>
-          <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1">
-            HD digital delivery
-          </span>
+        <div className="space-y-2 pt-2">
+          <Link
+            href="/editor?mode=quick&source=new-baby-hero-preview"
+            className="text-midnight inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-5 py-3 text-sm font-semibold transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          >
+            Start free preview
+          </Link>
+          <p className="text-sm text-neutral-200">No account or payment to see your map.</p>
         </div>
-        <ul className="mx-auto flex max-w-sm flex-col gap-1.5 text-left text-sm text-white/85 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Free preview — no payment required
-          </li>
-          <li className="hidden items-center gap-1.5 text-white/35 sm:flex" aria-hidden="true">
-            ·
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Secure Stripe checkout
-          </li>
-          <li className="hidden items-center gap-1.5 text-white/35 sm:flex" aria-hidden="true">
-            ·
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="text-amber-300" aria-hidden="true">
-              ✓
-            </span>
-            Same design unlocks framed, unframed, or HD
-          </li>
-        </ul>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href={framedHdHref}
-            className="text-midnight focus:ring-gold inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-5 py-3 text-sm font-semibold shadow-lg shadow-amber-200 transition hover:-translate-y-[1px] hover:shadow-xl focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent focus:outline-none"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#f1c27d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
           >
             Preview framed + HD gift
-          </Link>
-          <Link
-            href="/editor?mode=quick&source=new-baby-hero-preview"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#f1c27d] bg-transparent px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus:ring-2 focus:ring-amber-200 focus:ring-offset-2 focus:ring-offset-transparent focus:outline-none"
-          >
-            Start free preview
           </Link>
           <Link
             href={buildPrintEditorCheckoutHref({
@@ -218,6 +180,7 @@ export default function NewBabyPage() {
           </Link>
           <InstantHdHeroExtras source="new-baby-hero-instant" showFunnelLink={false} />
         </div>
+        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
         <InstantHdHeroExtras source="new-baby-hero-instant" showButton={false} />
         <p className="text-xs text-neutral-300 sm:text-sm">Framed + HD bundle: {bundlePriceLine}</p>
         <p className="text-xs text-neutral-300 sm:text-sm">
@@ -243,7 +206,7 @@ export default function NewBabyPage() {
       <PreviewStartForm
         source="new-baby"
         title="Start your new baby preview"
-        description={getFramedHdEditorOpenDescription(bundlePriceLine)}
+        description="Enter the birth date and birthplace, then add their name or a short welcome. Use the local birth time if you know it; you can check everything in a free preview."
         intentOptions={previewIntents}
       />
       <StickyCtaBar
@@ -261,11 +224,8 @@ export default function NewBabyPage() {
       <OccasionStorySection
         heading="A keepsake they grow into, not out of"
         paragraphs={[
-          "Birth announcements list the weight, the length and the time. A new baby star map adds something those numbers cannot: the sky that was overhead at the moment a child arrived. It is a quiet, lasting gift for a nursery wall, and it grows up with the child instead of being outgrown like a newborn outfit.",
-          "To create one, enter the birth date, the time from the hospital bracelet or birth certificate, and the town where the baby was born. Then add a title. Welcome, Oliver works well, as does the full name with the date and city underneath. Soft parchment tones like our Heirloom style suit a nursery, while a dark night style feels right for an older child's room.",
-          "This is a gift that new parents appreciate weeks after the flowers have wilted. Grandparents often order one for their own home as well, so there is a matching map in two places. It also makes a thoughtful baby shower gift if you create it soon after the birth and send it to arrive while the family is settling in.",
-          "There is no need to commit before you see it. The StarMapCo preview is free, with no account required. Check the spelling of the name, try a couple of styles, and choose a format only when you are happy. The digital option is useful if you want to share the design right away; a framed print is ready to hang above the crib.",
-          "Later on, the map becomes a conversation piece. Children like being told that these were their stars, and many families add a map for each sibling so the set grows over the years. Make a moment into a keepsake — the sky on the day someone was born is truly one of a kind.",
+          "A birth announcement records the day they arrived. A star map gives you another way to tell that story: here is the sky over the place where you first met.",
+          "Start with the birth date, birthplace, and local time if you know it. Try their name, a simple welcome, or a line you want them to read years from now. Check the spelling in the free preview, then choose how to keep it.",
         ]}
         ctaHref="/editor?mode=quick&source=occasion-new-baby-story-preview&utm_source=site&utm_medium=landing&utm_campaign=new-baby_story"
         ctaLabel="Start free preview"

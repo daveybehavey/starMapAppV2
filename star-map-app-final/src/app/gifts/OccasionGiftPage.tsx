@@ -9,6 +9,11 @@ import { PRINT_CATALOG } from "@/lib/printCatalog";
 import { formatPrice } from "@/lib/pricing";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://starmapco.com";
+// Match max-w-6xl, responsive page padding, and the story/card grid gaps.
+const storyImageSizes =
+  "(min-width: 1152px) 540px, (min-width: 768px) calc(50vw - 36px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+const printCardImageSizes =
+  "(min-width: 1152px) 355px, (min-width: 1024px) calc(33.333vw - 29.333px), (min-width: 640px) calc(50vw - 34px), calc(100vw - 32px)";
 const primaryCta =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-5 py-3 text-sm font-semibold text-midnight shadow-md transition hover:-translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300";
 
@@ -92,7 +97,7 @@ export default function OccasionGiftPage({ gift }: { gift: OccasionGift }) {
             fallbackSrc={HOME_MOCKUPS.framedBedroom}
             alt="Example personalized star map in a frame; customize the date, place and dedication in the editor"
             fill
-            sizes="(max-width: 768px) 100vw, 50vw"
+            sizes={storyImageSizes}
             className="object-contain"
           />
         </div>
@@ -120,7 +125,7 @@ export default function OccasionGiftPage({ gift }: { gift: OccasionGift }) {
                     fallbackSrc={HOME_MOCKUPS.unframedPoster}
                     alt={`Example star map: ${product.labelFallback}`}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    sizes={printCardImageSizes}
                     className="object-contain"
                   />
                 </div>

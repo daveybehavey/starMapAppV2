@@ -7,6 +7,7 @@ import {
   isIndexableOccasionSlug,
 } from "../data/seoIndexing";
 import { POLICY_LAST_UPDATED_ISO } from "./policyMeta";
+import { OCCASION_GIFT_GUIDES } from "./occasionGiftGuides";
 import { listVariantPagePaths } from "./variantPageManifest";
 
 /** Slugs that redirect to another blog URL (`next.config.mjs`); omit from sitemap to avoid crawl hops. */
@@ -70,8 +71,8 @@ export function buildSitemapEntries(options: BuildSitemapOptions): MetadataRoute
   // Marketing, hub, location, and occasion URLs omit lastModified until a truthful
   // content date exists (do not invent dates from git history).
   const staticEntries: MetadataRoute.Sitemap = [
-    ...["wedding-star-map", "anniversary-star-map", "new-baby-star-map"].map((slug) => ({
-      url: `${baseUrl}/gifts/${slug}`,
+    ...OCCASION_GIFT_GUIDES.map(({ href }) => ({
+      url: `${baseUrl}${href}`,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
@@ -202,11 +203,6 @@ export function buildSitemapEntries(options: BuildSitemapOptions): MetadataRoute
       url: `${baseUrl}/custom-night-sky-map`,
       changeFrequency: "monthly",
       priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/best-personalized-star-map-gift`,
-      changeFrequency: "monthly",
-      priority: 0.7,
     },
     {
       url: `${baseUrl}/how-to-print-star-map`,

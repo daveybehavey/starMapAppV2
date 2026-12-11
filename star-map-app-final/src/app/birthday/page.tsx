@@ -119,29 +119,24 @@ export default function BirthdayPage() {
     <main className="mx-auto max-w-4xl px-4 pt-10 pb-12 sm:pt-14">
       <header className="space-y-3 text-center">
         <Breadcrumbs items={breadcrumbs} className="flex justify-center" />
-        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">StarMapCo</p>
+        <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">A birthday worth keeping</p>
         <h1 className="text-3xl font-bold text-white sm:text-4xl">Birthday Star Map Gift Generator</h1>
-        <p className="text-sm text-neutral-200 sm:text-base">
-          Use our birthday star map generator to capture the exact night sky from a birth date or special
-          birthday celebration and its location. A star chart birthday gift keeps that date at the heart
-          of a personal keepsake.
+        <p className="mx-auto max-w-lg text-sm text-neutral-200 sm:text-base">
+          Look up the sky over their birthplace, or choose a birthday worth remembering. Set their name beside the date and place so the gift could only be theirs.
         </p>
-        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-semibold text-amber-100/90">
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Framed print
-          </span>
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/20 px-3 py-1">
-            Unframed print
-          </span>
-          <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1">
-            HD digital delivery
-          </span>
+        <div className="space-y-2 pt-2">
+          <Link
+            href="/editor?mode=quick&source=birthday-hero-preview"
+            className="text-midnight inline-flex min-h-11 items-center justify-center rounded-full bg-amber-300 px-5 py-3 text-sm font-semibold transition hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          >
+            Start free preview
+          </Link>
+          <p className="text-sm text-neutral-200">No account or payment to see your map.</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href={framedHdHref}
-            className="text-midnight focus:ring-gold inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-5 py-3 text-sm font-semibold shadow-lg shadow-amber-200 transition hover:-translate-y-[1px] hover:shadow-xl focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent focus:outline-none"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#f1c27d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
           >
             Preview framed + HD gift
           </Link>
@@ -151,13 +146,8 @@ export default function BirthdayPage() {
           >
             HD digital from {instantPrice}
           </Link>
-          <Link
-            href="/editor?mode=quick&source=birthday-hero-preview"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 bg-transparent px-4 py-3 text-sm font-semibold text-neutral-200 underline decoration-white/30 underline-offset-2 transition hover:text-white"
-          >
-            Free preview only
-          </Link>
         </div>
+        <MoneyPagePriceAtGlance className="mx-auto max-w-lg" />
         <InstantHdHeroExtras source="birthday-hero-instant" showButton={false} />
         <p className="text-xs text-neutral-300 sm:text-sm">Framed + HD bundle: {bundlePriceLine}</p>
         <p className="text-xs text-neutral-300 sm:text-sm">
@@ -182,7 +172,7 @@ export default function BirthdayPage() {
       <PreviewStartForm
         source="birthday"
         title="Start your birthday preview"
-        description="Enter the birth date and place — choose HD digital for same-night gifts or framed + HD for a shipped keepsake."
+        description="Start with a birth date or a milestone birthday and the place it happened. Check the name, wording, and layout before choosing a print or HD download."
         intentOptions={previewIntents}
       />
       <StickyCtaBar
