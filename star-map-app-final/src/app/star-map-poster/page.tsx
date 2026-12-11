@@ -1,3 +1,5 @@
+import ResilientImage from "@/components/ResilientImage";
+import luxury from "../LuxuryStorefront.module.css";
 import Link from "next/link";
 import { Breadcrumbs, BreadcrumbSchema } from "@/components/Breadcrumbs";
 import DeliveryFormatModule from "@/components/DeliveryFormatModule";
@@ -139,80 +141,64 @@ export default function StarMapPosterPage() {
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-4 pt-10 pb-12 sm:pt-14">
-      <section className="content-visibility-auto overflow-hidden rounded-[32px] border border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(241,194,125,0.18),transparent_34%),linear-gradient(135deg,rgba(10,18,39,0.96),rgba(7,12,26,0.96))] shadow-[0_28px_80px_rgba(0,0,0,0.32)]">
-        <div className="grid gap-0 lg:grid-cols-[1.12fr,0.88fr]">
-          <header className="space-y-5 p-6 sm:p-8">
-            <Breadcrumbs items={breadcrumbs} className="flex flex-wrap gap-2" />
-            <div className="flex flex-wrap gap-2 text-[11px] font-semibold tracking-[0.2em] text-amber-100/85 uppercase">
-              <span className="brand-pill rounded-full px-3 py-1">Preview first</span>
-              <span className="rounded-full border border-white/10 bg-white/8 px-3 py-1">
-                Physical print checkout
-              </span>
-              <span className="rounded-full border border-white/10 bg-white/8 px-3 py-1">
-                Shipping shown before payment
-              </span>
-            </div>
+    <main className="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:px-6 lg:pt-10">
+      <section className={luxury.posterFrame}>
+        <div className={luxury.commerceHero}>
+          <header className={luxury.commerceCopy}>
+            <Breadcrumbs items={breadcrumbs} className={luxury.breadcrumbs} />
             <div className="space-y-3">
               <p className="text-xs tracking-[0.3em] text-amber-300 uppercase">StarMapCo</p>
-              <h1 className="max-w-2xl text-3xl font-bold text-white sm:text-4xl">
+              <h1 className={luxury.commerceTitle}>
                 Custom star map poster for any date and place
               </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-white/88 sm:text-base">
+              <p className={luxury.intro}>
                 Build the map once from the exact night sky of a special moment, approve the preview, then
                 choose the physical route that fits the occasion. Framed is the premium default because it
                 arrives ready to hang. Unframed stays available if you already have a frame plan.
               </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                {
-                  title: "Framed starts at",
-                  value: framedPrice,
-                  detail: "Ready for gifting and finished presentation.",
-                },
-                {
-                  title: "Unframed 16×16 starts at",
-                  value: unframed16Price,
-                  detail: "The lowest-cost print entry. The larger 18×18 unframed poster is also available below.",
-                },
-                {
-                  title: "Support stays direct",
-                  value: profile.email,
-                  detail: `Questions route to ${profile.name} before and after checkout.`,
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-white/10 bg-white/7 p-4 shadow-[0_12px_30px_rgba(0,0,0,0.16)]"
-                >
-                  <p className="text-[11px] font-semibold tracking-[0.16em] text-amber-100/80 uppercase">
-                    {item.title}
-                  </p>
-                  <p className="mt-2 text-sm font-semibold text-white">{item.value}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-white/72">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-            {showSecondCopyOffer ? <SecondCopyOfferNote className="text-white/75" /> : null}
-            <div className="flex flex-wrap gap-3">
+            <div className={luxury.actions}>
               <Link
                 href="/editor?mode=quick&source=star-map-poster-hero-framed&checkout=print&print_variant=poster_framed"
-                className="text-midnight inline-flex items-center justify-center rounded-full bg-amber-300 px-5 py-3 text-sm font-semibold transition hover:-translate-y-[1px] hover:bg-amber-200"
+                className={luxury.primary}
               >
                 Start with framed print preview
               </Link>
               <Link
                 href="/editor?mode=quick&source=star-map-poster-hero-unframed-16x16&checkout=print&print_variant=poster_unframed_16x16"
-                className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/8 px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-[1px] hover:bg-white/14"
+                className={luxury.secondary}
               >
                 See 16×16 unframed route
               </Link>
             </div>
+            <dl className={luxury.posterPrices}>
+              {[
+                { title: "Framed starts at", value: framedPrice },
+                { title: "Unframed 16×16 starts at", value: unframed16Price, },
+              ].map(({ title, value }) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {showSecondCopyOffer ? <SecondCopyOfferNote className="text-white/75" /> : null}
           </header>
+          <figure className={luxury.commerceArt}>
+            <ResilientImage
+              src="/printproof/framed-mockup.jpg"
+              fallbackSrc="/printproof/framed-mockup.jpg"
+              alt="Example of a custom star map in a black frame"
+              fill
+              sizes="(min-width: 820px) 480px, 90vw"
+              decoding="async"
+              className={luxury.artImage}
+            />
+          </figure>
+        </div>
 
-          <aside className="border-t border-white/8 bg-white/6 p-6 lg:border-t-0 lg:border-l">
-            <div className="rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.05))] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+        <aside className={luxury.posterOffers}>
+            <div>
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.18em] text-amber-100/80 uppercase">
@@ -225,7 +211,7 @@ export default function StarMapPosterPage() {
                 </span>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className={luxury.posterChoices}>
                 <div className="rounded-2xl border border-amber-200/35 bg-amber-300/12 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-white">{printTiers.poster_framed.label}</p>
@@ -281,8 +267,7 @@ export default function StarMapPosterPage() {
                 </p>
               </div>
             </div>
-          </aside>
-        </div>
+        </aside>
       </section>
 
       <PreviewStartForm

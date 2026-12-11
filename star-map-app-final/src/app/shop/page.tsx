@@ -1,3 +1,4 @@
+import luxury from "../LuxuryStorefront.module.css";
 import { BreadcrumbSchema } from "@/components/Breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -326,60 +327,76 @@ export default function ShopPage() {
   ];
 
   return (
-    <main className="mx-auto min-h-[60vh] w-full max-w-5xl px-4 py-10 text-neutral-900 sm:px-6 lg:py-14">
-      <div className="rounded-3xl border border-white/15 bg-white/90 px-5 py-8 shadow-xl shadow-black/10 sm:px-10 sm:py-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-700">Shop</p>
-        <h1 className="mt-2 text-3xl font-bold leading-tight text-midnight sm:text-4xl">
-          Physical prints & HD downloads
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-neutral-700 sm:text-lg">
-          Every product starts in the editor so your sky, typography, and occasion lines stay yours. Physical orders ship
-          through our print partner. {productionReviewDisclosure}
-        </p>
-        <p className="mt-2 text-sm text-neutral-700">
-          HD from <span className="font-semibold text-midnight">{digitalPrice}</span>
-          {" · "}
-          unframed 16×16 from <span className="font-semibold text-midnight">{unframed16Price}</span>
-          {" · "}
-          18×18 <span className="font-semibold text-midnight">{unframedPrice}</span>
-          {" · "}
-          framed from <span className="font-semibold text-midnight">{framedPrice}</span>
-        </p>
-        {framedDeliveryDisclosure ? (
-          <p className="mt-1 text-xs text-neutral-600">
-            Free preview first. {framedDeliveryDisclosure}.
-          </p>
-        ) : null}
-        <ul className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-neutral-700">
-          <li className="rounded-full border border-amber-200/80 bg-amber-50/90 px-3 py-1">{printBadge}</li>
-          <li className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1">
-            {getPrintFreeShippingShortTag() ?? shippingDisclosure}
-          </li>
-          {!printCheckoutEnabled ? (
-            <li className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-rose-900">
-              Physical checkout is paused — digital HD still available.
-            </li>
-          ) : null}
-        </ul>
-        {showSecondCopyOffer ? <SecondCopyOfferNote className="text-neutral-600" /> : null}
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link
-            href="/editor?mode=quick&source=shop-hero-framed&checkout=print&print_variant=poster_framed"
-            prefetch={false}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 px-5 py-3 text-sm font-semibold text-midnight shadow-md transition hover:-translate-y-[1px]"
-          >
-            Preview framed print
-          </Link>
-          <Link
-            href="/editor?mode=quick&source=shop-hero-preview"
-            prefetch={false}
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-midnight transition hover:bg-neutral-50"
-          >
-            Start free preview
-          </Link>
-        </div>
+    <main className="mx-auto min-h-[60vh] w-full max-w-6xl px-4 py-5 text-neutral-900 sm:px-6 lg:py-10">
+      <div className={luxury.shopFrame}>
+        <header className={luxury.commerceHero}>
+          <div className={luxury.commerceCopy}>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-amber-700">Shop</p>
+            <h1 className={luxury.commerceTitle}>
+              Physical prints & HD downloads
+            </h1>
+            <p className={luxury.intro}>
+              Every product starts in the editor so your sky, typography, and occasion lines stay yours. Physical orders ship
+              through our print partner. {productionReviewDisclosure}
+            </p>
+            <div className={luxury.actions}>
+              <Link
+                href="/editor?mode=quick&source=shop-hero-framed&checkout=print&print_variant=poster_framed"
+                prefetch={false}
+                className={luxury.primary}
+              >
+                Preview framed print
+              </Link>
+              <Link
+                href="/editor?mode=quick&source=shop-hero-preview"
+                prefetch={false}
+                className={luxury.secondary}
+              >
+                Start free preview
+              </Link>
+            </div>
 
-        <GoogleRatingsTrust variant="strip" className="mt-5 border-t border-neutral-200/80 pt-4" />
+            <p className={luxury.priceLine}>
+              HD from <span className="font-semibold text-midnight">{digitalPrice}</span>
+              {" · "}
+              unframed 16×16 from <span className="font-semibold text-midnight">{unframed16Price}</span>
+              {" · "}
+              18×18 <span className="font-semibold text-midnight">{unframedPrice}</span>
+              {" · "}
+              framed from <span className="font-semibold text-midnight">{framedPrice}</span>
+            </p>
+            {framedDeliveryDisclosure ? (
+              <p className={luxury.serviceNote}>
+                Free preview first. {framedDeliveryDisclosure}.
+              </p>
+            ) : null}
+            <ul className={luxury.quietFacts}>
+              <li className={luxury.fact}>{printBadge}</li>
+              <li className={luxury.fact}>
+                {getPrintFreeShippingShortTag() ?? shippingDisclosure}
+              </li>
+              {!printCheckoutEnabled ? (
+                <li className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-rose-900">
+                  Physical checkout is paused — digital HD still available.
+                </li>
+              ) : null}
+            </ul>
+            {showSecondCopyOffer ? <SecondCopyOfferNote className="text-neutral-600" /> : null}
+          </div>
+          <figure className={luxury.commerceArt}>
+            <ResilientImage
+              src="/printproof/framed-mockup.jpg"
+              fallbackSrc="/printproof/framed-mockup.jpg"
+              alt="Example of a custom star map in a black frame"
+              fill
+              sizes="(min-width: 820px) 480px, 90vw"
+              decoding="async"
+              className={luxury.artImage}
+            />
+          </figure>
+        </header>
+
+        <GoogleRatingsTrust variant="strip" className={luxury.shopReviews} />
 
         <PreviewStartForm
           source="shop"
