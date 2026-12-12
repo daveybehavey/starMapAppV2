@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { exportSnapshot, KEYSPACES } from '../export-kv-backup.mjs';
 
 // Synthetic-only drill. No CLI input, environment credentials, network or namespace writes.
@@ -23,7 +24,7 @@ for (const prefix of KEYSPACES) {
   }
 }
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const invalid = () => { throw new Error('Synthetic snapshot rejected'); };
+const invalid = reason => { throw new Error(reason); };
 
 async function capture(run) {
   const directory = await mkdtemp(join(tmpdir(), 'smc-kv-synthetic-'));
@@ -53,13 +54,15 @@ async function capture(run) {
 
 // In-memory model of the documented empty replacement namespace; only fixtures can reach it.
 function restoreFixture(bytes, manifest) {
-  if (manifest.schemaVersion !== 1 || manifest.snapshot.file !== 'records.jsonl' ||
-      manifest.snapshot.encoding !== 'base64 values' || manifest.snapshot.bytes !== bytes.length ||
-      manifest.snapshot.sha256 !== hash(bytes)) invalid();
+  if (manifest.schemaVersion !== 1) invalid('Unsupported schema');
+  if (manifest.snapshot.file !== 'records.jsonl') invalid('Unexpected record file');
+  if (manifest.snapshot.encoding !== 'base64 values') invalid('Unexpected record encoding');
+  if (manifest.snapshot.bytes !== bytes.length) invalid('Byte count mismatch');
+  if (manifest.snapshot.sha256 !== hash(bytes)) invalid('Digest mismatch');
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  if (text && !text.endsWith('\n')) invalid();
+  if (text && !text.endsWith('\n')) invalid('Missing final newline');
   const lines = text ? text.slice(0, -1).split('\n') : [];
-  if (lines.length !== manifest.recordCount) invalid();
+  if (lines.length !== manifest.recordCount) invalid('Record count mismatch');
   const counts = Object.fromEntries(KEYSPACES.map(prefix => [prefix, 0]));
   const observed = new Set();
   const namespace = new Map();
@@ -67,24 +70,26 @@ function restoreFixture(bytes, manifest) {
   for (const line of lines) {
     const item = JSON.parse(line);
     const prefix = KEYSPACES.find(candidate => typeof item.key === 'string' && item.key.startsWith(candidate));
-    if (!prefix || observed.has(item.key) || typeof item.valueBase64 !== 'string') invalid();
+    if (!prefix) invalid('Unexpected key prefix');
+    if (observed.has(item.key)) invalid('Duplicate record key');
+    if (typeof item.valueBase64 !== 'string') invalid('Invalid base64 field');
     const value = Buffer.from(item.valueBase64, 'base64');
-    if (value.toString('base64') !== item.valueBase64) invalid();
+    if (value.toString('base64') !== item.valueBase64) invalid('Noncanonical base64');
     observed.add(item.key);
     counts[prefix]++;
     const restored = { value };
     if (Object.hasOwn(item, 'metadata')) {
-      if (item.metadata !== null && (typeof item.metadata !== 'object' || Array.isArray(item.metadata))) invalid();
+      if (item.metadata !== null && (typeof item.metadata !== 'object' || Array.isArray(item.metadata))) invalid('Invalid metadata');
       restored.metadata = item.metadata;
     }
     if (Object.hasOwn(item, 'expiration')) {
-      if (!Number.isSafeInteger(item.expiration) || item.expiration <= 0) invalid();
+      if (!Number.isSafeInteger(item.expiration) || item.expiration <= 0) invalid('Invalid expiration');
       if (item.expiration <= epoch) { expired++; continue; }
       restored.expiration = item.expiration;
     }
     namespace.set(item.key, restored);
   }
-  assert.deepEqual(counts, manifest.counts);
+  if (!isDeepStrictEqual(counts, manifest.counts)) invalid('Prefix counts mismatch');
   return { namespace, expired };
 }
 
@@ -99,33 +104,54 @@ test('real exporter round-trips live synthetic bytes, metadata and absolute expi
   });
 });
 
-test('damaged bytes and stale manifest are rejected before a replacement can be returned', async () => {
+test('manifest and framing failures are attributed to the matching validation', async () => {
   await capture((bytes, manifest) => {
-    assert.throws(() => restoreFixture(bytes.subarray(0, -1), manifest));
-    const sameLength = Buffer.from(bytes);
-    sameLength[0] ^= 1;
-    assert.throws(() => restoreFixture(sameLength, manifest));
-    assert.throws(() => restoreFixture(bytes, { ...manifest, recordCount: manifest.recordCount + 1 }));
-    assert.throws(() => restoreFixture(bytes, { ...manifest, counts: { ...manifest.counts, 'claim:': 99 } }));
+    const reject = (input, descriptor, message) =>
+      assert.throws(() => restoreFixture(input, descriptor), { message });
+    const snapshot = delta => ({ ...manifest, snapshot: { ...manifest.snapshot, ...delta } });
+    reject(bytes, { ...manifest, schemaVersion: 2 }, 'Unsupported schema');
+    reject(bytes, snapshot({ file: 'other.jsonl' }), 'Unexpected record file');
+    reject(bytes, snapshot({ encoding: 'hex' }), 'Unexpected record encoding');
+    reject(bytes, snapshot({ bytes: bytes.length + 1 }), 'Byte count mismatch');
+
+    // Preserve valid JSONL, length, prefixes and counts. Only its SHA-256 changes.
+    const edited = Buffer.from(bytes.toString().replace('print:order:active', 'print:order:mutant'));
+    assert.equal(edited.length, bytes.length);
+    assert.notDeepEqual(edited, bytes);
+    reject(edited, manifest, 'Digest mismatch');
+    const truncated = bytes.subarray(0, -1);
+    reject(truncated, snapshot({ bytes: truncated.length, sha256: hash(truncated) }), 'Missing final newline');
+    reject(bytes, { ...manifest, recordCount: manifest.recordCount + 1 }, 'Record count mismatch');
+    reject(bytes, { ...manifest, counts: { ...manifest.counts, 'claim:': 99 } }, 'Prefix counts mismatch');
   });
 });
 
-test('a fresh checksum cannot make malformed base64, duplicate keys, bad expiry or a foreign prefix valid', async () => {
+test('each malformed record is rejected for the intended reason even with a matching digest', async () => {
   await capture((bytes, manifest) => {
     const original = bytes.toString().trimEnd().split('\n').map(line => JSON.parse(line));
-    for (const mutate of [
-      rows => { rows[0].valueBase64 = 'A!A='; },
-      rows => { rows[1].key = rows[0].key; },
-      rows => { rows[0].expiration = 'future'; },
-      rows => { rows[0].metadata = []; },
-      rows => { rows[0].key = 'foreign:fixture'; },
-    ]) {
+    const cases = [
+      ['Invalid base64 field', rows => { rows[0].valueBase64 = 42; }],
+      ['Noncanonical base64', rows => { rows[0].valueBase64 = 'A!A='; }],
+      ['Duplicate record key', rows => {
+        // Both records stay in print:order:, so all total and per-prefix counts still match.
+        const first = rows.find(row => row.key === 'print:order:deadline');
+        const second = rows.find(row => row.key === 'print:order:active');
+        assert.notEqual(first.key, second.key);
+        second.key = first.key;
+      }],
+      ['Invalid expiration', rows => { rows[0].expiration = 'future'; }],
+      ['Invalid expiration', rows => { rows[0].expiration = 0; }],
+      ['Invalid metadata', rows => { rows[0].metadata = []; }],
+      ['Unexpected key prefix', rows => { rows[0].key = 'foreign:fixture'; }],
+    ];
+    for (const [reason, mutate] of cases) {
       const rows = structuredClone(original);
       mutate(rows);
       const changed = Buffer.from(rows.map(row => JSON.stringify(row) + '\n').join(''));
-      assert.throws(() => restoreFixture(changed, {
+      const matchingManifest = {
         ...manifest, snapshot: { ...manifest.snapshot, bytes: changed.length, sha256: hash(changed) },
-      }));
+      };
+      assert.throws(() => restoreFixture(changed, matchingManifest), { message: reason });
     }
   });
 });
