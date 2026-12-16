@@ -2865,6 +2865,7 @@ async function handleExpiredCheckoutSession(
       });
       const alertResult = dispatchGate.allowed
         ? await sendCheckoutRecoveryAlert({
+            dispatchDeadlineMs: dispatchGate.deadlineMs ?? null,
             sessionId: hydrated.id,
             email: customerEmail,
             recoveryUrl,
