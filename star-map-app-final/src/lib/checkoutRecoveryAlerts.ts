@@ -19,6 +19,7 @@ type CheckoutRecoveryAlertProvider = "resend" | "sendgrid" | "none";
 export type CheckoutRecoveryRetryability = "delivered" | "retryable" | "terminal" | "not_configured";
 
 export type CheckoutRecoveryAlertInput = {
+  dispatchDeadlineMs?: number | null;
   sessionId: string;
   email: string;
   recoveryUrl: string;
@@ -701,7 +702,7 @@ async function sendWithResend(input: CheckoutRecoveryAlertInput, footer: Checkou
 
   let response: Response;
   try {
-    response = await fetch("https://api.resend.com/emails", {
+    const request = {
       method: "POST",
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
@@ -709,7 +710,18 @@ async function sendWithResend(input: CheckoutRecoveryAlertInput, footer: Checkou
         "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify(payload),
-    });
+    };
+    // Permission checks can finish after the immutable webhook deadline.
+    const deadline = input.dispatchDeadlineMs;
+    if (deadline !== undefined) {
+      if (deadline === null || !Number.isFinite(deadline)) {
+        return checkoutRecoveryProviderDispatchSuppressedResult("untrusted_event_created");
+      }
+      if (Date.now() >= deadline) {
+        return checkoutRecoveryProviderDispatchSuppressedResult("idempotency_safe_window_elapsed");
+      }
+    }
+    response = await fetch("https://api.resend.com/emails", request);
   } catch {
     return classifyCheckoutRecoveryNetworkFailure("resend");
   }
@@ -767,7 +779,7 @@ export async function sendCheckoutRecoveryAlert(
 
   try {
     const resendResult = await sendWithResend(input, footer);
-    if (resendResult.provider !== "none") return resendResult;
+    if (resendResult.provider !== "none" || resendResult.retryability === "terminal") return resendResult;
     return notConfiguredResult();
   } catch {
     return {
