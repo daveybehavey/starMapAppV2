@@ -153,10 +153,14 @@ export function paywallPrintCheckoutRowsMatch(
 }
 
 export function isPreferredPaywallPrintRow(
-  row: Pick<PaywallPrintCheckoutRow, "variant" | "includeDigitalAddOn">,
+  row: Pick<PaywallPrintCheckoutRow, "variant" | "includeDigitalAddOn" | "includeCardAddOn">,
   preferredPrintVariant: PrintVariant,
   preferredIncludeDigitalAddOn = false,
+  preferredIncludeCardAddOn?: boolean,
 ): boolean {
+  if (preferredIncludeCardAddOn !== undefined && Boolean(row.includeCardAddOn) !== preferredIncludeCardAddOn) {
+    return false;
+  }
   if (preferredIncludeDigitalAddOn) {
     return row.variant === "poster_framed" && row.includeDigitalAddOn;
   }
@@ -211,6 +215,7 @@ export function paywallPrintSkuButtonClassesMobile(
   row: PaywallPrintCheckoutPresentationRow,
   preferredPrintVariant: PrintVariant,
   preferredIncludeDigitalAddOn = false,
+  preferredIncludeCardAddOn?: boolean,
 ) {
   const shared =
     "inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-sm transition hover:-translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-70";
@@ -218,7 +223,7 @@ export function paywallPrintSkuButtonClassesMobile(
   if (row.recommended) {
     return `${shared} border-amber-200/70 bg-amber-300/36 text-amber-50 hover:bg-amber-300/46`;
   }
-  if (isPreferredPaywallPrintRow(row, preferredPrintVariant, preferredIncludeDigitalAddOn)) {
+  if (isPreferredPaywallPrintRow(row, preferredPrintVariant, preferredIncludeDigitalAddOn, preferredIncludeCardAddOn)) {
     return `${shared} border-amber-300/50 bg-amber-300/20 text-amber-100 hover:bg-amber-300/30`;
   }
 

@@ -589,3 +589,114 @@ test.describe("post-preview CTA hierarchy (#188)", () => {
     await context.close();
   });
 });
+
+test("mobile print links keep the exact inline offer across same-editor changes (#682)", async ({ browser }) => {
+  test.skip(!PRINT_ENABLED, "Requires the print-enabled UI smoke environment");
+  test.setTimeout(120_000);
+  const { context, page } = await openEditorContext(browser, 390, false);
+  try {
+    const select = async (variant: string, hd = false, source = "star-map-poster-hero-framed") => {
+      await page.evaluate(({ variant, hd, source }) => {
+        const url = new URL(location.href);
+        url.searchParams.set("checkout", "print");
+        url.searchParams.set("print_variant", variant);
+        url.searchParams.set("source", source);
+        if (hd) url.searchParams.set("include_digital_addon", "1");
+        else url.searchParams.delete("include_digital_addon");
+        window.history.replaceState(null, "", url);
+      }, { variant, hd, source });
+    };
+    await select("poster_framed");
+    const close = page.getByRole("button", { name: "Close purchase options" });
+    await expect(close).toBeVisible({ timeout: 15_000 });
+    const dialog = page.getByRole("dialog").filter({ has: close });
+    const plain = dialog.getByRole("button", { name: /Framed print/i }).first();
+    const card = dialog.getByRole("button", { name: /Framed \+ keepsake card/i }).first();
+    await expect(plain).toHaveClass(/bg-amber-400\/25/);
+    await expect(card).toHaveClass(/bg-white\/10/);
+    await close.click();
+    const primary = page.getByTestId("mobile-primary-print");
+    await expect(primary).toBeVisible();
+    await expect(primary).toContainText("Framed print");
+    await select("poster_framed", true);
+    await expect(primary).toContainText("Framed + HD");
+    await select("poster_unframed_16x16", true, "star-map-poster-hero-unframed-16x16");
+    await expect(primary).toContainText("Unframed poster (16×16)");
+    await select("poster_framed", false, "wedding-print-framed");
+    await expect(primary).toContainText("Framed + HD");
+    await select("poster_framed");
+    await expect(primary).toContainText("Framed print");
+  } finally {
+    await context.close();
+  }
+});
+
+test("mobile card retry survives a failed map save and dialog reopen (#682)", async ({ browser }) => {
+  test.skip(!PRINT_ENABLED, "Print-enabled UI smoke only");
+  test.setTimeout(120_000);
+  const { context, page } = await openEditorContext(browser, 390, false);
+  try {
+    let saves = 0;
+    const unexpected: string[] = [];
+    await page.route("**/api/maps**", (route) => {
+      saves++;
+      return route.fulfill({ status: 503, json: { error: "synthetic map save failure" } });
+    });
+    await page.route(/\/api\/(print\/assets|checkout)/, (route) => {
+      unexpected.push(route.request().method());
+      return route.abort();
+    });
+    await page.evaluate(() => {
+      window.history.replaceState(null, "", "/editor?force=mobile&checkout=print&print_variant=poster_framed");
+    });
+    const close = page.getByRole("button", { name: "Close purchase options" });
+    const dialog = page.getByRole("dialog").filter({ has: close });
+    const card = dialog.getByRole("button", { name: /Framed \+ keepsake card/i }).first();
+    await dialog.locator("#paywall-print-country").selectOption("US");
+    await card.click();
+    await expect(dialog.getByText(/couldn't save this map yet/i)).toBeVisible();
+    await close.click();
+    const primary = page.getByTestId("mobile-primary-print");
+    await expect(primary).toContainText("Framed + keepsake card");
+    await page.getByTestId("mobile-unlock-hd").click();
+    await dialog.locator("#paywall-tab-print").click();
+    await expect(card).toHaveClass(/bg-amber-400\/25/);
+    await expect(dialog.getByRole("button", { name: /^Framed print/i }).first()).toHaveClass(/bg-white\/10/);
+    await close.click();
+    await primary.click();
+    await expect.poll(() => saves).toBe(2);
+    await expect(primary).toBeEnabled();
+    await expect(primary).toContainText("Framed + keepsake card");
+    expect(unexpected).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Android mode restores a mobile draft without offering the linked digital add-on (#682)", async ({ page }) => {
+  test.skip(!PRINT_ENABLED, "Print-enabled UI smoke only");
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockGeocode(page);
+  await mockPremium(page, false);
+  await page.addInitScript(() => {
+    localStorage.setItem("starmap-promo-popup-dismissed", new Date().toISOString());
+    localStorage.setItem("cookiesAccepted", "true");
+    localStorage.setItem("analytics-consent", "true");
+    localStorage.setItem("star-map-draft", JSON.stringify({
+      version: 1, seed: "print-test", datetimeISO: "2024-06-15T20:30:00.000Z",
+      location: { name: "Paris, France", latitude: 48.8566, longitude: 2.3522, timezone: "Europe/Paris" },
+      textBoxes: [], selectedStyle: "midnightMinimal", aspectRatio: "square", renderOptions: {},
+    }));
+  });
+  await page.goto("/editor?force=mobile&source=android-app&checkout=print&print_variant=poster_framed&include_digital_addon=1&shipping_country=US", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-app-mode", "android");
+  const close = page.getByRole("button", { name: "Close purchase options" });
+  await expect(close).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /Framed \+ HD/i })).toHaveCount(0);
+  await close.click();
+  await expect(page.getByTestId("mobile-primary-print")).toContainText("Framed print");
+  await page.getByText("Other print options", { exact: true }).first().click();
+  await expect(page.getByRole("button", { name: /Framed \+ keepsake card/i }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Framed \+ HD/i })).toHaveCount(0);
+});

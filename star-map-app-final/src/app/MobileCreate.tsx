@@ -1,5 +1,7 @@
 "use client";
 
+import { primaryMobilePrintRow, type MobilePrintChoice } from "@/lib/mobilePrintChoice";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type TextBox } from "@/lib/store";
 import DateTimeControls from "@/components/DateTimeControls";
@@ -67,6 +69,7 @@ interface MobileCreateProps {
   creditsRemaining?: number | null;
   currentPlan?: CheckoutPlan | null;
   printCheckoutEnabled?: boolean;
+  mobileChoice?: MobilePrintChoice | null;
   preferredPrintVariant?: PrintVariant;
   preferredIncludeDigitalAddOn?: boolean;
   /** Lever A second-copy toggle selection, controlled by the editor. */
@@ -107,6 +110,7 @@ export function MobileCreate({
   creditsRemaining = null,
   currentPlan = null,
   printCheckoutEnabled = false,
+  mobileChoice = null,
   preferredPrintVariant = "poster_framed",
   preferredIncludeDigitalAddOn = false,
   includeSecondCopy = false,
@@ -214,15 +218,12 @@ export function MobileCreate({
   const printCheckoutRows = useMemo(() => {
     const rows = getPaywallPrintCheckoutPresentation(
       printShippingCountry,
-      undefined,
+      mobileChoice?.variant,
       includeSecondCopy && secondCopyOffered,
     );
     return appMode ? rows.filter((row) => !row.includeDigitalAddOn) : rows;
-  }, [printShippingCountry, appMode, includeSecondCopy, secondCopyOffered]);
-  const primaryPrintRow = useMemo(
-    () => printCheckoutRows.find((row) => row.recommended) ?? printCheckoutRows[0] ?? null,
-    [printCheckoutRows],
-  );
+  }, [printShippingCountry, appMode, mobileChoice?.variant, includeSecondCopy, secondCopyOffered]);
+  const primaryPrintRow = primaryMobilePrintRow(printCheckoutRows, mobileChoice);
   const alternatePrintRows = useMemo(
     () => (primaryPrintRow ? printCheckoutRows.filter((row) => row !== primaryPrintRow) : printCheckoutRows),
     [printCheckoutRows, primaryPrintRow],
@@ -1621,11 +1622,11 @@ export function MobileCreate({
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[11px] font-semibold text-amber-100">Buy a physical gift from this exact preview</p>
                   <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-100">
-                    {appMode ? "Framed print recommended" : "Framed + HD recommended"}
+                    {mobileChoice ? "Print options" : appMode ? "Framed print recommended" : "Framed + HD recommended"}
                   </span>
                 </div>
                 <p className="mt-1 text-[10px] text-amber-100/80">
-                  Start with the framed gift-ready path. Shipping shows before payment, and your print order is created
+                  Check your format below. Shipping shows before payment, and your print order is created
                   right after checkout. {shippingDisclosure}
                 </p>
                 {posterAspectMismatch && (
@@ -1692,6 +1693,7 @@ export function MobileCreate({
                 ) : null}
                 {primaryPrintRow && (
                   <button
+                    data-testid="mobile-primary-print"
                     type="button"
                     onClick={() =>
                       onStartPrintCheckout({
@@ -1705,7 +1707,7 @@ export function MobileCreate({
                       })
                     }
                     disabled={!printShippingCountry || printCheckoutInFlight || !primaryPrintRow.checkoutAvailable}
-                    className={`${paywallPrintSkuButtonClassesMobile(primaryPrintRow, preferredPrintVariant, preferredIncludeDigitalAddOn)} mt-2 w-full`}
+                    className={`${paywallPrintSkuButtonClassesMobile(primaryPrintRow, preferredPrintVariant, preferredIncludeDigitalAddOn, mobileChoice ? Boolean(mobileChoice.includeCardAddOn) : undefined)} mt-2 w-full`}
                   >
                     {printCheckoutInFlight ? (
                       "Opening secure checkout..."
@@ -1751,7 +1753,7 @@ export function MobileCreate({
                             })
                           }
                           disabled={!printShippingCountry || printCheckoutInFlight || !row.checkoutAvailable}
-                          className={paywallPrintSkuButtonClassesMobile(row, preferredPrintVariant, preferredIncludeDigitalAddOn)}
+                          className={paywallPrintSkuButtonClassesMobile(row, preferredPrintVariant, preferredIncludeDigitalAddOn, mobileChoice ? Boolean(mobileChoice.includeCardAddOn) : undefined)}
                         >
                           {printCheckoutInFlight ? (
                             "Opening secure checkout..."
