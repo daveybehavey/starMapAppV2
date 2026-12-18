@@ -8,7 +8,7 @@ export type MobilePrintChoice = {
 
 export function mobilePrintChoice(
   variant: PrintVariant | null,
-  hd: string | null,
+  hd: boolean,
   latest: MobilePrintChoice | null,
   appMode: boolean,
 ): MobilePrintChoice | null {
@@ -16,7 +16,7 @@ export function mobilePrintChoice(
   if (!variant) return null;
   return {
     variant,
-    includeDigitalAddOn: variant === "poster_framed" && !appMode && /^(1|true|yes)$/i.test(hd ?? ""),
+    includeDigitalAddOn: variant === "poster_framed" && !appMode && hd,
   };
 }
 

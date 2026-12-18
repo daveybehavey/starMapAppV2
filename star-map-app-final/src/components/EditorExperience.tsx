@@ -131,6 +131,7 @@ import { getSetupGuideField, scrollToSetupField } from "@/lib/setupGuide";
 import { normalizeReferralCode, readStoredReferralCode } from "@/lib/referrals";
 import {
   resolveEditorGiftTrafficIntent,
+  resolvePreferredIncludeDigitalAddOn,
   isWeddingCommerceContext,
   shouldAutoOpenEditorDigitalPaywall,
 } from "@/lib/previewSourceHints";
@@ -2484,14 +2485,24 @@ export function EditorExperience({
     searchParams.get("print_variant"),
     searchParams.get("include_digital_addon"),
     searchParams.get("source"),
+    searchParams.get("utm_campaign"),
   ]);
   const [lastOffer, setLastOffer] = useState<{ intent: string; choice: MobilePrintChoice } | null>(null);
   useEffect(() => {
     setLastOffer((offer) => (offer?.intent === printIntent ? offer : null));
   }, [printIntent]);
+  const linkedVariant = searchParams.get("checkout") === "print"
+    ? parsePrintVariantParam(searchParams.get("print_variant"))
+    : null;
   const mobileChoice = mobilePrintChoice(
-    searchParams.get("checkout") === "print" ? parsePrintVariantParam(searchParams.get("print_variant")) : null,
-    searchParams.get("include_digital_addon"),
+    linkedVariant,
+    resolvePreferredIncludeDigitalAddOn({
+      source: searchParams.get("source"),
+      checkoutParam: searchParams.get("checkout"),
+      printVariantParam: linkedVariant,
+      utmCampaign: searchParams.get("utm_campaign"),
+      explicitIncludeDigitalAddOn: /^(1|true|yes)$/i.test(searchParams.get("include_digital_addon") ?? ""),
+    }),
     lastOffer?.intent === printIntent ? lastOffer.choice : null,
     androidAppMode,
   );
@@ -4518,8 +4529,10 @@ export function EditorExperience({
               variant={paywallVariant}
               purchaseIntent={paywallIntent}
               preferredDigitalPlan={metaCarry?.plan}
-              preferredPrintVariant={preferredPrintVariant}
-              preferredIncludeDigitalAddOn={preferredIncludeDigitalAddOn}
+              preferredPrintVariant={isDesktop ? preferredPrintVariant : mobileChoice?.variant ?? preferredPrintVariant}
+              preferredIncludeDigitalAddOn={
+                isDesktop ? preferredIncludeDigitalAddOn : mobileChoice?.includeDigitalAddOn ?? preferredIncludeDigitalAddOn
+              }
               includeSecondCopy={includeSecondCopy}
               onIncludeSecondCopyChange={setIncludeSecondCopy}
               giftPaywallContext={
