@@ -1693,6 +1693,7 @@ export function MobileCreate({
                 ) : null}
                 {primaryPrintRow && (
                   <button
+                    data-testid="mobile-primary-print"
                     type="button"
                     onClick={() =>
                       onStartPrintCheckout({
@@ -1706,7 +1707,7 @@ export function MobileCreate({
                       })
                     }
                     disabled={!printShippingCountry || printCheckoutInFlight || !primaryPrintRow.checkoutAvailable}
-                    className={`${paywallPrintSkuButtonClassesMobile(primaryPrintRow, preferredPrintVariant, preferredIncludeDigitalAddOn)} mt-2 w-full`}
+                    className={`${paywallPrintSkuButtonClassesMobile(primaryPrintRow, preferredPrintVariant, preferredIncludeDigitalAddOn, mobileChoice ? Boolean(mobileChoice.includeCardAddOn) : undefined)} mt-2 w-full`}
                   >
                     {printCheckoutInFlight ? (
                       "Opening secure checkout..."
@@ -1752,7 +1753,7 @@ export function MobileCreate({
                             })
                           }
                           disabled={!printShippingCountry || printCheckoutInFlight || !row.checkoutAvailable}
-                          className={paywallPrintSkuButtonClassesMobile(row, preferredPrintVariant, preferredIncludeDigitalAddOn)}
+                          className={paywallPrintSkuButtonClassesMobile(row, preferredPrintVariant, preferredIncludeDigitalAddOn, mobileChoice ? Boolean(mobileChoice.includeCardAddOn) : undefined)}
                         >
                           {printCheckoutInFlight ? (
                             "Opening secure checkout..."

@@ -589,3 +589,44 @@ test.describe("post-preview CTA hierarchy (#188)", () => {
     await context.close();
   });
 });
+
+test("mobile print links keep the exact inline offer across same-editor changes (#682)", async ({ browser }) => {
+  test.skip(!PRINT_ENABLED, "Requires the print-enabled UI smoke environment");
+  test.setTimeout(120_000);
+  const { context, page } = await openEditorContext(browser, 390, false);
+  try {
+    const select = async (variant: string, hd = false, source = "star-map-poster-hero-framed") => {
+      await page.evaluate(({ variant, hd, source }) => {
+        const url = new URL(location.href);
+        url.searchParams.set("checkout", "print");
+        url.searchParams.set("print_variant", variant);
+        url.searchParams.set("source", source);
+        if (hd) url.searchParams.set("include_digital_addon", "1");
+        else url.searchParams.delete("include_digital_addon");
+        window.history.replaceState(null, "", url);
+      }, { variant, hd, source });
+    };
+    await select("poster_framed");
+    const close = page.getByRole("button", { name: "Close purchase options" });
+    await expect(close).toBeVisible({ timeout: 15_000 });
+    const dialog = page.getByRole("dialog").filter({ has: close });
+    const plain = dialog.getByRole("button", { name: /Framed print/i }).first();
+    const card = dialog.getByRole("button", { name: /Framed \+ keepsake card/i }).first();
+    await expect(plain).toHaveClass(/bg-amber-400\/25/);
+    await expect(card).toHaveClass(/bg-white\/10/);
+    await close.click();
+    const primary = page.getByTestId("mobile-primary-print");
+    await expect(primary).toBeVisible();
+    await expect(primary).toContainText("Framed print");
+    await select("poster_framed", true);
+    await expect(primary).toContainText("Framed + HD");
+    await select("poster_unframed_16x16", true, "star-map-poster-hero-unframed-16x16");
+    await expect(primary).toContainText("Unframed poster (16×16)");
+    await select("poster_framed", false, "wedding-print-framed");
+    await expect(primary).toContainText("Framed + HD");
+    await select("poster_framed");
+    await expect(primary).toContainText("Framed print");
+  } finally {
+    await context.close();
+  }
+});

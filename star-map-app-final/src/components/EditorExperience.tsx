@@ -4529,6 +4529,7 @@ export function EditorExperience({
               variant={paywallVariant}
               purchaseIntent={paywallIntent}
               preferredDigitalPlan={metaCarry?.plan}
+              preferredIncludeCardAddOn={isDesktop || !mobileChoice ? undefined : Boolean(mobileChoice.includeCardAddOn)}
               preferredPrintVariant={isDesktop ? preferredPrintVariant : mobileChoice?.variant ?? preferredPrintVariant}
               preferredIncludeDigitalAddOn={
                 isDesktop ? preferredIncludeDigitalAddOn : mobileChoice?.includeDigitalAddOn ?? preferredIncludeDigitalAddOn
