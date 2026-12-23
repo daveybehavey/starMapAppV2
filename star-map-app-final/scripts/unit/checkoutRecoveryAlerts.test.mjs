@@ -1258,6 +1258,7 @@ test("source: webhook uses delivered marker and separate attempt records", () =>
   assert.match(webhookSource, /checkout_recovery_retryable/);
   assert.match(webhookSource, /kv\.setDurable\(/);
   assert.match(webhookSource, /evaluateCheckoutRecoveryProviderDispatchGate/);
+  assert.match(webhookSource, /dispatchDeadlineMs: dispatchGate\.deadlineMs/);
   assert.match(webhookSource, /checkoutRecoveryProviderDispatchSuppressedResult/);
   assert.match(webhookSource, /Idempotency-Key prevents duplicate send/);
   assert.match(recoveryAlertsSource, /CHECKOUT_RECOVERY_SAFE_PROVIDER_RETRY_WINDOW_MS/);

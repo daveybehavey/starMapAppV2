@@ -313,3 +313,31 @@ test("default checker: no permission record anywhere refuses with zero provider 
   });
   assert.equal(calls.length, 0);
 });
+
+test("recovery dispatch rechecks the event deadline after permission resolves", async (t) => {
+  const deadline = 1_800_000_000_000;
+  let now = deadline - 2;
+  t.mock.method(Date, "now", () => now);
+  const calls = installFetchFake();
+  for (const offset of [-1, 0, 1]) {
+    now = deadline - 2;
+    calls.length = 0;
+    const result = await recoveryLib.sendCheckoutRecoveryAlert(
+      { ...recoveryInput("buyer@example.com"), dispatchDeadlineMs: deadline },
+      {
+        checkDispatchPermission: async () => {
+          now = deadline + offset;
+          return { permitted: true };
+        },
+      }
+    );
+    assert.equal(calls.length, offset < 0 ? 1 : 0, `offset ${offset}`);
+    if (offset < 0) {
+      assert.equal(result.delivered, true);
+    } else {
+      assert.equal(result.delivered, false);
+      assert.equal(result.retryability, "terminal");
+      assert.equal(result.errorCode, "idempotency_safe_window_elapsed");
+    }
+  }
+});
