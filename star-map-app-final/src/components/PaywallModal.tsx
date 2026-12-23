@@ -52,7 +52,8 @@ type PriceLabels = {
 function paywallPrintSkuButtonClasses(
   row: PaywallPrintCheckoutPresentationRow,
   preferredPrintVariant: PrintVariant,
-  preferredIncludeDigitalAddOn = false
+  preferredIncludeDigitalAddOn = false,
+  preferredIncludeCardAddOn?: boolean,
 ) {
   const shared =
     "w-full rounded-full border px-4 py-2 text-xs font-semibold transition hover:-translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-70";
@@ -60,7 +61,7 @@ function paywallPrintSkuButtonClasses(
   if (row.recommended) {
     return `${shared} border-amber-200/70 bg-amber-400/30 text-amber-50 hover:bg-amber-400/40`;
   }
-  if (isPreferredPaywallPrintRow(row, preferredPrintVariant, preferredIncludeDigitalAddOn)) {
+  if (isPreferredPaywallPrintRow(row, preferredPrintVariant, preferredIncludeDigitalAddOn, preferredIncludeCardAddOn)) {
     return `${shared} border-amber-200/70 bg-amber-400/25 text-amber-50 hover:bg-amber-400/35`;
   }
 
@@ -81,6 +82,7 @@ type Props = {
   purchaseIntent?: "digital" | "print";
   preferredPrintVariant?: PrintVariant;
   preferredIncludeDigitalAddOn?: boolean;
+  preferredIncludeCardAddOn?: boolean;
   /** Lever A second-copy toggle selection, controlled by the editor (like the gift flag). */
   includeSecondCopy?: boolean;
   onIncludeSecondCopyChange?: (includeSecondCopy: boolean) => void;
@@ -144,6 +146,7 @@ export function PaywallModal({
   purchaseIntent = "digital",
   preferredPrintVariant = "poster_framed",
   preferredIncludeDigitalAddOn = false,
+  preferredIncludeCardAddOn,
   includeSecondCopy = false,
   onIncludeSecondCopyChange,
   giftPaywallContext,
@@ -608,7 +611,8 @@ export function PaywallModal({
                         className={paywallPrintSkuButtonClasses(
                           row,
                           preferredPrintVariant,
-                          preferredIncludeDigitalAddOn
+                          preferredIncludeDigitalAddOn,
+                          preferredIncludeCardAddOn,
                         )}
                       >
                         {checkoutInFlight ? (
@@ -886,7 +890,8 @@ export function PaywallModal({
                       className={paywallPrintSkuButtonClasses(
                         row,
                         preferredPrintVariant,
-                        preferredIncludeDigitalAddOn
+                        preferredIncludeDigitalAddOn,
+                        preferredIncludeCardAddOn,
                       )}
                     >
                       {checkoutInFlight ? (
